@@ -225,13 +225,14 @@ function _eMapOverlayPadding(){
 }
 
 /* ══════════════════════════════════════════════
-   SİNEMA KATMANLARI — bant, açılış jeneriği, tane
-   Kamera uçuşu başlayınca üst/alt bant süzülür; varınca mekân (veya film)
-   adı jenerik olarak belirir, bant geri çekilir. Tane ve vinyet CSS'te sürekli.
-   Hepsi style.css `.cine-*`; prefers-reduced-motion'da bant kapalı.
+   SİNEMA KATMANLARI — bant, tane, vinyet
+   Kamera uçuşu başlayınca üst/alt bant süzülür, varınca geri çekilir.
+   Tane ve vinyet CSS'te sürekli. Hepsi style.css `.cine-*`;
+   prefers-reduced-motion'da bant kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
+   mekân adı sağ panelde ve sol listede vurgulanıyor — ui.js eSelectLoc.)
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-let _cineTok = 0, _cineBarT = 0, _cineTitleT = 0;
+let _cineTok = 0, _cineBarT = 0;
 
 function _cineInit(){
   const g = document.getElementById('cineGrain');
@@ -253,29 +254,16 @@ function _cineBars(on, delay){
   if(on){ if(!_CINE_RM) w.classList.add('cine-on'); return; }
   _cineBarT = setTimeout(() => w.classList.remove('cine-on'), delay || 0);
 }
-function _cineHideTitle(){
-  clearTimeout(_cineTitleT);
-  const t = document.getElementById('cineTitle'); if(t) t.classList.remove('on');
-}
-function _cineShowTitle(t){
-  const el = document.getElementById('cineTitle'); if(!el || !t) return;
-  document.getElementById('cineKick').textContent = t.kicker || '';
-  document.getElementById('cineMain').textContent = t.main || '';
-  el.classList.add('on');
-  clearTimeout(_cineTitleT);
-  _cineTitleT = setTimeout(_cineHideTitle, 3200);
-}
 /* Uçuşu sarmalar: run() kamera çağrısını yapar. Önceki hareketin moveend'i run() içinde
    (stop) tetiklendiği için dinleyici run()'dan SONRA eklenir; jeton eski uçuşları eler. */
-function _cineFlight(m, run, title){
+function _cineFlight(m, run){
   const tok = ++_cineTok;
-  _cineHideTitle(); _cineBars(true);
+  _cineBars(true);
   run();
   let done = false;
   const end = () => {
     if(done || tok !== _cineTok) return;
     done = true;
-    if(title) _cineShowTitle(title);
     _cineBars(false, 3200);
   };
   m.once('moveend', end);
@@ -290,13 +278,13 @@ function _cinePose(key, fit){
 /* ══════════════════════════════════════════════
    MEKÂNA ODAKLANMA — tek noktadan (pin tıklaması, liste, arama, film paneli)
    Eskiden 500ms / zoom 15 idi: sert geçiş, az yakınlık.
-   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş, bant ve jenerik.
+   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş, bant.
 ══════════════════════════════════════════════ */
 const LOC_FOCUS_ZOOM = 17;
 
 function _easeInOutCubic(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; }
 
-function eFlyToLoc(loc, opts){
+function eFlyToLoc(loc){
   const m = maps && maps.E;
   if(!m || !loc) return;
   const target = [loc.lng, loc.lat];
@@ -307,7 +295,6 @@ function eFlyToLoc(loc, opts){
   const dist = Math.sqrt(dx*dx + dy*dy);                  // derece cinsinden kaba mesafe
   const duration = Math.round(Math.min(2200, Math.max(1200, 1200 + dist * 12000)));
   const pose = _cinePose('M' + loc.id, false);
-  const title = (opts && opts.title) || { kicker: loc.ilce, main: loc.name };
 
   if(window.DEBUG_FLY) console.log(`[map] eFlyToLoc M${loc.id} z=${LOC_FOCUS_ZOOM} ${duration}ms pitch=${pose.pitch} bearing=${pose.bearing}`);
   _cineFlight(m, () => m.flyTo({
@@ -320,16 +307,15 @@ function eFlyToLoc(loc, opts){
     easing: _easeInOutCubic,
     padding: _eMapOverlayPadding(),
     essential: true
-  }), title);
+  }));
 }
 
 /* Bir filmin mekânlarına geçiş: tek mekân → eFlyToLoc, birden çok → sınırlara sığdır.
-   Süre: uzaklık ve zoom farkına göre 1.4–2.4sn; aynı ease-in-out eğrisi.
-   opts.title: { kicker, main } — varışta jenerik. */
-function eFlyToLocs(locs, opts){
+   Süre: uzaklık ve zoom farkına göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
+function eFlyToLocs(locs){
   const m = maps && maps.E;
   if(!m || !locs || !locs.length) return;
-  if(locs.length === 1){ eFlyToLoc(locs[0], opts); return; }
+  if(locs.length === 1){ eFlyToLoc(locs[0]); return; }
 
   const ov = _eMapOverlayPadding();
   const bounds = new maplibregl.LngLatBounds();
@@ -350,7 +336,7 @@ function eFlyToLocs(locs, opts){
   _cineFlight(m, () => m.fitBounds(bounds, {
     padding, maxZoom:13, pitch:pose.pitch, bearing:pose.bearing,
     duration, curve:1.25, easing:_easeInOutCubic, essential:true
-  }), opts && opts.title);
+  }));
 }
 
 /* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
@@ -376,7 +362,7 @@ function eFlyToOverview(){
     curve: 1.25,
     easing: _easeInOutCubic,
     essential: true
-  }), null);
+  }));
 }
 
 function createMap(id, theme){
@@ -685,9 +671,7 @@ function highlightFilmOnMap(theme, filmId){
       ePinHighlight(loc.id, true);
       hlLayers[theme].push({ _restore: () => ePinHighlight(loc.id, false) });
     });
-    if(window.innerWidth > 640 && locs.length){
-      eFlyToLocs(locs, { title:{ kicker: `${f.year} · ${locs.length} MEKÂN`, main: f.title } });
-    }
+    if(window.innerWidth > 640 && locs.length) eFlyToLocs(locs);
   }
 }
 

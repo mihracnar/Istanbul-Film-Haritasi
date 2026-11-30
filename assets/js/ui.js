@@ -152,6 +152,19 @@ function eLocBadgeClear(){
   eApplyFilters();
 }
 
+/* Sol MEKANLAR listesi: seçilen mekân listenin en üstüne kayar, adı kısa süre yanıp söner.
+   (scrollIntoView yerine kutuyu elle kaydırıyoruz: üst kapların kaymasını önler.) */
+function eRevealLocRow(locEl){
+  const box = document.getElementById('eLocs'); if(!box || !locEl) return;
+  const top = box.scrollTop + (locEl.getBoundingClientRect().top - box.getBoundingClientRect().top);
+  box.scrollTo({ top: Math.max(0, top), behavior: _CINE_RM ? 'auto' : 'smooth' });
+  locEl.classList.remove('flash'); void locEl.offsetWidth;
+  setTimeout(()=>{
+    locEl.classList.add('flash');
+    setTimeout(()=>locEl.classList.remove('flash'), 1000);
+  }, _CINE_RM ? 0 : 350);   // kayma bitince vurgula
+}
+
 /* Film satırlarını sırayla yanıp söndür (filmFlash) — yönetmen ve mekan seçiminde ortak.
    Kısa gecikme: decadeler açılıp liste render edildikten sonra başlasın. */
 function eFlashFilms(filmIds){
@@ -182,7 +195,7 @@ function eSelectLoc(id){
 
   document.querySelectorAll('#cE .e-loc-row').forEach(el=>el.classList.remove('on'));
   const locEl = document.getElementById('eLoc'+id);
-  if(locEl){ locEl.classList.add('on'); locEl.scrollIntoView({block:'nearest'}); }
+  if(locEl){ locEl.classList.add('on'); eRevealLocRow(locEl); }
 
   // Sadece bu mekânın filmlerinin bulunduğu decadeları aç
   eOpenDecades.clear();
@@ -211,10 +224,14 @@ function eSelectLoc(id){
   if(locBadge && locBadgeLbl){
     locBadgeLbl.textContent = loc.name;
     locBadge.style.display = 'flex';
+    locBadge.classList.remove('pulse'); void locBadge.offsetWidth;   // sağ panelde ad vurgusu
+    locBadge.classList.add('pulse');
   }
 
   // Film panelini mekan + aktif filtreler kesişimiyle güncelle
   eApplyFilters();
+  const eFilmsEl = document.getElementById('eFilms');
+  if(eFilmsEl) eFilmsEl.scrollTo({ top: 0, behavior: _CINE_RM ? 'auto' : 'smooth' });
 
   // Film satırlarını seç (render sonrası)
   setTimeout(()=>{
