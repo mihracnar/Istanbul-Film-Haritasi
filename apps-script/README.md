@@ -34,8 +34,8 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
 - **Filmler / Mekanlar tabloları:** Sütun başlığına tıklayarak sıralama; arama; durum süzgeçleri
   (haritada yok, sorunlu, görselsiz…) ve çoklu seçimli süzgeçler — Filmler: yapım, tür, yönetmen, dönem,
   çekim yeri; Mekanlar: kategori, ilçe. Aynı süzgeçte seçilenler "veya", farklı süzgeçler "ve" ile birleşir;
-  menüdeki sayılar diğer süzgeçler uygulanmış hâli gösterir. Satıra tıklayınca kayıt sayfası açılır;
-  "‹ Önceki / Sonraki ›" (Alt+← / Alt+→) süzülmüş listede gezer, "← Filmler" süzgeçleri koruyarak tabloya döner.
+  menüdeki sayılar diğer süzgeçler uygulanmış hâli gösterir. Satıra tıklayınca kayıt, tablo açık kalarak
+  sağdaki düzenleme panelinde (ekranın ¼'i) açılır; "‹ ›" (Alt+← / Alt+→) süzülmüş listede gezer, × ya da Esc kapatır.
 - **Görseller:** Durum süzgeçlerine ek olarak film, mekan, yönetmen, tür için çoklu seçimli süzgeçler.
 - **Film sayfası:** Künye (ad, yapım, yıl, orijinal ad, yönetmen ve tür etiketleri; ilk tür haritadaki ana tür),
   açıklama, çekim yerleri (Mekanlar'la eşleşme durumu + küçük harita), görseller.

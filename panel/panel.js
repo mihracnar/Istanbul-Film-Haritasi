@@ -342,6 +342,8 @@
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.sel) saveEntity(); }
       else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.sel) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
+      else if (e.key === 'Escape' && S.sel && $('#side') && !$('#modal-root').firstChild && !openPop
+        && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { guard().then(ok => { if (ok) closeSide(); }); }
       else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         const s = $('#list-search'); if (s) { e.preventDefault(); s.focus(); }
       }
@@ -614,7 +616,7 @@
           return h('button', { type: 'button', class: 'facet-btn' + (n ? ' on' : ''), 'aria-haspopup': 'true', dataset: { k: f.k },
             onclick: e => openFacet(ent, f, e.currentTarget, changed) }, f.label, n ? h('span', { class: 'facet-n' }, n) : null, h('span', { class: 'caret' }, '▾'));
         }),
-        chips.length ? h('span', { class: 'achips' }, chips, h('button', { type: 'button', class: 'linkbtn', onclick: () => { FACETS[ent].forEach(f => L.facets[f.k] && L.facets[f.k].clear()); changed(); } }, 'Süzgeçleri temizle')) : null);
+        ...(chips.length ? [h('span', { class: 'achips' }, chips, h('button', { type: 'button', class: 'linkbtn', onclick: () => { FACETS[ent].forEach(f => L.facets[f.k] && L.facets[f.k].clear()); changed(); } }, 'Süzgeçleri temizle'))] : []));
     }
     function changed() { L.limit = CFG.PAGE_SIZE; paint(); onChange(); }
     paint();
@@ -674,32 +676,39 @@
     }, l)));
   }
 
-  // ---------------------------------------------------------------- tablo sayfası
+  // ---------------------------------------------------------------- tablo sayfası (+ sağ düzenleme paneli)
   function renderTable(ent) {
     closeFacet();
+    destroyMaps();
     const L = S.list[ent];
     const search = h('input', { id: 'list-search', type: 'search', placeholder: ENT_LABEL[ent].search, value: L.q,
       oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderList(ent); } });
-    const head = h('tr', null, COLUMNS[ent].map(c => h('th', {
-      class: (c.cls || '') + (c.sort ? ' sortable' : '') + (L.sort === c.k ? ' sorted' : ''), scope: 'col',
-      'aria-sort': L.sort === c.k ? (L.dir > 0 ? 'ascending' : 'descending') : null,
-      onclick: c.sort ? () => { if (L.sort === c.k) L.dir = -L.dir; else { L.sort = c.k; L.dir = c.k === 'no' ? -1 : 1; } renderTable(ent); } : null,
-    }, c.label, L.sort === c.k ? h('span', { class: 'arr' }, L.dir > 0 ? ' ↑' : ' ↓') : null)));
-    $('#main').replaceChildren(h('div', { class: 'tview' },
-      h('div', { class: 'tview-head' },
-        h('h2', null, ENT_LABEL[ent].title),
-        search,
-        h('span', { class: 'list-count muted', id: 'list-count' }),
-        h('button', { class: 'btn primary', id: 'btn-new', onclick: async () => { if (await guard()) startCreate(ent); } }, ENT_LABEL[ent].newLabel)),
-      h('div', { class: 'tview-filters' }, statusChips(ent, () => renderList(ent)), facetBar(ent, () => renderList(ent))),
-      h('div', { class: 'tbl-wrap', id: 'tbl-wrap' },
-        h('table', { class: 'dt' }, h('thead', null, head), h('tbody', { id: 'tbl-body', dataset: { ent } }))),
-    ));
+    $('#main').replaceChildren(h('div', { class: 'split', id: 'split' },
+      h('div', { class: 'tview' },
+        h('div', { class: 'tview-head' },
+          h('h2', null, ENT_LABEL[ent].title),
+          search,
+          h('span', { class: 'list-count muted', id: 'list-count' }),
+          h('button', { class: 'btn primary', id: 'btn-new', onclick: async () => { if (await guard()) startCreate(ent); } }, ENT_LABEL[ent].newLabel)),
+        h('div', { class: 'tview-filters' }, statusChips(ent, () => renderList(ent)), facetBar(ent, () => renderList(ent))),
+        h('div', { class: 'tbl-wrap', id: 'tbl-wrap' },
+          h('table', { class: 'dt' }, h('thead', { id: 'tbl-head' }), h('tbody', { id: 'tbl-body', dataset: { ent } })))),
+      h('aside', { class: 'side', id: 'side', hidden: true, 'aria-label': 'Kayıt düzenleme' })));
+    renderHead(ent);
     renderList(ent);
     if (L.scrollKey) {
       const tr = $(`#tbl-body tr[data-key="${CSS.escape(L.scrollKey)}"]`);
-      if (tr) { tr.scrollIntoView({ block: 'center' }); tr.classList.add('last'); }
+      if (tr) tr.scrollIntoView({ block: 'center' });
     }
+  }
+
+  function renderHead(ent) {
+    const L = S.list[ent];
+    $('#tbl-head').replaceChildren(h('tr', null, COLUMNS[ent].map(c => h('th', {
+      class: (c.cls || '') + (c.sort ? ' sortable' : '') + (L.sort === c.k ? ' sorted' : ''), scope: 'col',
+      'aria-sort': L.sort === c.k ? (L.dir > 0 ? 'ascending' : 'descending') : null,
+      onclick: c.sort ? () => { if (L.sort === c.k) L.dir = -L.dir; else { L.sort = c.k; L.dir = c.k === 'no' ? -1 : 1; } renderHead(ent); renderList(ent); updateCrumbs(); } : null,
+    }, c.label, L.sort === c.k ? h('span', { class: 'arr' }, L.dir > 0 ? ' ↑' : ' ↓') : null))));
   }
 
   /** Tablo gövdesini (ya da görsel ızgarasını) yeniden çizer; tablo ekranda değilse bir şey yapmaz */
@@ -711,10 +720,12 @@
     const t = T(entTable(ent));
     const rows = listRows(ent);
     const shown = rows.slice(0, L.limit);
+    const selRow = S.sel && S.sel.ent === ent ? S.sel.rowObj : null;
+    if (selRow && rows.includes(selRow) && !shown.includes(selRow)) shown.push(selRow); // seçili satır hep görünsün
     body.replaceChildren(...shown.map(r => {
       const k = keyOf(t, r);
-      return h('tr', { dataset: { key: k }, tabindex: '0',
-        onclick: async () => { if (await guard()) { L.scrollKey = k; openEntity(ent, r); } },
+      return h('tr', { dataset: { key: k }, tabindex: '0', 'aria-selected': String(r === selRow),
+        onclick: async () => { if (S.sel && S.sel.rowObj === r) return; if (await guard()) { L.scrollKey = k; openEntity(ent, r); } },
         onkeydown: e => { if (e.key === 'Enter') e.currentTarget.click(); },
       }, COLUMNS[ent].map(c => h('td', { class: c.cls || null }, c.cell(r))));
     }), ...(rows.length > shown.length ? [h('tr', { class: 'more' }, h('td', { colspan: COLUMNS[ent].length },
@@ -723,26 +734,48 @@
     const c = $('#list-count');
     if (c) c.textContent = rows.length === t.rows.length ? plural(rows.length, ENT_LABEL[ent].one) : `${rows.length} / ${t.rows.length} ${ENT_LABEL[ent].one}`;
     const fb = $('#facets'); if (fb && fb._paint && !openPop) fb._paint();
+    updateCrumbs();
   }
 
-  function markListSelection() { /* tablo görünümünde seçim detay sayfasında gösterilir */ }
+  function markListSelection() {
+    const body = $('#tbl-body'); if (!body) return;
+    const sel = S.sel && S.sel.mode === 'edit' && S.sel.ent === body.dataset.ent ? keyOf(T(entTable(S.sel.ent)), S.sel.rowObj) : null;
+    $$('tr[data-key]', body).forEach(tr => tr.setAttribute('aria-selected', String(tr.dataset.key === sel)));
+    const tr = sel && $(`tr[data-key="${CSS.escape(sel)}"]`, body);
+    if (tr) tr.scrollIntoView({ block: 'nearest' });
+  }
 
-  /** Tabloya dön (oluşturma iptali, silme sonrası) */
-  function renderEmptyDetail(ent) { S.sel = null; destroyMaps(); renderTable(ent); setHash(); }
+  /** Sağ paneli kapat (oluşturma iptali, silme sonrası, ×) */
+  function closeSide() {
+    destroyMaps();
+    S.sel = null; S.conflict = null;
+    const side = $('#side');
+    if (side) { side.hidden = true; side.replaceChildren(); }
+    const sp = $('#split'); if (sp) sp.classList.remove('has-side');
+    markListSelection();
+    setHash();
+  }
+  function renderEmptyDetail(ent) {
+    if ($('#tbl-body') && $('#tbl-body').dataset.ent === ent) closeSide();
+    else { S.sel = null; renderTable(ent); setHash(); }
+  }
 
-  // ---------------------------------------------------------------- detay sayfası iskeleti
-  function ensureDetailShell(ent) {
+  // ---------------------------------------------------------------- sağ panel iskeleti
+  function ensureSide(ent) {
     closeFacet();
-    if ($('#detail') && $('#detail').dataset.ent === ent) return;
-    const back = async () => { if (await guard()) { S.sel = null; destroyMaps(); renderTable(ent); setHash(); } };
-    $('#main').replaceChildren(h('div', { class: 'dpage' },
-      h('div', { class: 'crumbs' },
-        h('button', { class: 'btn ghost back', onclick: back }, '← ' + ENT_LABEL[ent].title),
-        h('span', { class: 'muted', id: 'crumb-pos' }),
-        h('span', { class: 'crumb-nav' },
-          h('button', { class: 'btn ghost', id: 'btn-prev', title: 'Önceki kayıt (Alt+←)', onclick: () => step(-1) }, '‹ Önceki'),
-          h('button', { class: 'btn ghost', id: 'btn-next', title: 'Sonraki kayıt (Alt+→)', onclick: () => step(1) }, 'Sonraki ›'))),
-      h('section', { class: 'detail', id: 'detail', dataset: { ent } })));
+    if (!$('#tbl-body') || $('#tbl-body').dataset.ent !== ent) renderTable(ent);
+    const side = $('#side');
+    if (side.hidden || !$('#detail', side)) {
+      side.replaceChildren(
+        h('div', { class: 'side-head' },
+          h('button', { class: 'btn ghost', id: 'btn-prev', title: 'Önceki kayıt (Alt+←)', onclick: () => step(-1) }, '‹'),
+          h('span', { class: 'muted', id: 'crumb-pos' }),
+          h('button', { class: 'btn ghost', id: 'btn-next', title: 'Sonraki kayıt (Alt+→)', onclick: () => step(1) }, '›'),
+          h('button', { class: 'btn ghost side-x', title: 'Kapat (Esc)', 'aria-label': 'Paneli kapat', onclick: async () => { if (await guard()) closeSide(); } }, '×')),
+        h('section', { class: 'detail', id: 'detail', dataset: { ent } }));
+      side.hidden = false;
+      $('#split').classList.add('has-side');
+    }
   }
 
   /** Tablodaki (süzülmüş, sıralı) sırada önceki/sonraki kayda geç */
@@ -760,7 +793,7 @@
     if (S.sel.mode !== 'edit') { pos.textContent = 'Yeni kayıt'; $('#btn-prev').disabled = $('#btn-next').disabled = true; return; }
     const rows = listRows(S.sel.ent);
     const i = rows.indexOf(S.sel.rowObj);
-    pos.textContent = i >= 0 ? `${i + 1} / ${rows.length}${rows.length !== T(entTable(S.sel.ent)).rows.length ? ' (süzülmüş liste)' : ''}` : 'süzgeç dışında';
+    pos.textContent = i >= 0 ? `${i + 1} / ${rows.length}` : 'süzgeç dışında';
     $('#btn-prev').disabled = i <= 0;
     $('#btn-next').disabled = i < 0 || i >= rows.length - 1;
   }
@@ -768,17 +801,18 @@
   // ================================================================ kayıt açma / oluşturma
   function openEntity(ent, r) {
     destroyMaps();
-    ensureDetailShell(ent);
+    ensureSide(ent);
     S.sel = { ent, mode: 'edit', rowObj: r, original: r.slice(), draft: r.slice() };
     S.conflict = null;
     renderDetail();
     updateCrumbs();
+    markListSelection();
     setHash();
   }
 
   function startCreate(ent, prefill) {
     destroyMaps();
-    ensureDetailShell(ent);
+    ensureSide(ent);
     const t = T(entTable(ent));
     const blank = t.headers.map(() => '');
     S.sel = { ent, mode: 'create', rowObj: null, original: blank.slice(), draft: blank.slice() };
@@ -788,6 +822,7 @@
     S.conflict = null;
     renderDetail();
     updateCrumbs();
+    markListSelection();
     setHash();
     const first = $('#detail input[type=text]');
     if (first) first.focus();
@@ -1326,7 +1361,7 @@
     const seg = h('div', { class: 'seg small', role: 'radiogroup', 'aria-label': 'Durum' }, CFG.STATUS.map(s => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(st === s.v), title: s.label,
       onclick: () => { if (st !== s.v) updateImage(g, { [G.status]: s.v }, ctx); },
-    }, s.v === '1' ? '★ Öncelikli' : s.label)));
+    }, s.v === '1' ? ['★', h('span', { class: 'seg-long' }, ' Öncelikli')] : s.label)));
     const filmLink = ctx.showFilm ? h('a', { href: '#', class: 'g-film', onclick: async e => {
       e.preventDefault();
       const f = (X().filmByTitle.get(collapse(g[G.film])) || [])[0];
