@@ -168,19 +168,26 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 #preview[data-theme="E"] .loc-gallery-caption{background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-family:'DM Mono',monospace}
 #preview[data-theme="E"] .loc-gallery-close{color:#f03010}
 #cE.renkli .loc-gallery-bar{background:#222!important;border-top:2px solid #f03010!important}
-/* 35 mm dokunuşu: galeri çubuğunun üst ve alt kenarında ince perforasyon sırası (yalnızca süs, yerleşimi değiştirmez) */
-#preview[data-theme="E"] .loc-gallery-bar,
-#cE .loc-gallery-bar{
+/* 35 mm film şeridi: kareler iki perforasyon bandı arasında; delikler kaydırmayla birlikte akar (background-attachment:local).
+   Kare numarası film kenar yazısı gibi sol üstte. Yalnızca görünüm; galeri davranışı aynı. */
+.loc-gallery-scroll{
+  counter-reset:frm;
+  background-color:#0e0e0e;
   background-image:var(--perf),var(--perf);
-  background-repeat:repeat-x,repeat-x;
-  background-position:0 3px,0 calc(100% - 3px);
-  background-size:14px 5px,14px 5px;
-  --perf:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='5'><rect x='3' y='0' width='8' height='5' rx='1.2' fill='%23d9d5cb'/></svg>");
+  background-repeat:repeat-x;
+  background-attachment:local,local;
+  background-position:0 6px,0 calc(100% - 6px);
+  background-size:18px 9px;
+  --perf:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 9' width='18' height='9'><rect x='3' y='0' width='12' height='9' rx='2' fill='%23ece8de'/></svg>");
+  padding:22px 12px;gap:8px;
 }
-#cE.renkli .loc-gallery-bar{
-  background-image:var(--perfd),var(--perfd)!important;
-  --perfd:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='5'><rect x='3' y='0' width='8' height='5' rx='1.2' fill='%23454545'/></svg>");
+.loc-gallery-item{counter-increment:frm}
+.loc-gallery-item:not(.loc-gallery-skeleton)::before{
+  content:counter(frm,decimal-leading-zero);position:absolute;left:5px;top:3px;z-index:1;
+  font:500 8px 'DM Mono',monospace;letter-spacing:.12em;color:#ffb347;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none;
 }
+#preview[data-theme="E"] .loc-gallery-item{border:1px solid #2a2a2a}
+#cE.renkli .loc-gallery-scroll{background-color:#0a0a0a}
 #cE.renkli .loc-gallery-head{background:#1c1c1c!important;border-bottom:1px solid #383838!important}
 #cE.renkli .loc-gallery-close{color:#f03010!important}
 #cE.renkli .loc-gallery-item:hover{border-color:#f03010!important}
@@ -1074,7 +1081,8 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
   .loc-gallery-head span:nth-child(2) { font-size: 22px !important; }
   .loc-gallery-caption { font-size: 13px; padding: 7px 10px; }
   .loc-gallery-close { font-size: 28px; }
-  .loc-gallery-scroll { gap: 12px; padding: 12px 18px 18px; }
+  .loc-gallery-scroll { gap: 14px; padding: 38px 18px; background-size: 30px 15px; background-position: 0 10px, 0 calc(100% - 10px); }
+  .loc-gallery-item:not(.loc-gallery-skeleton)::before { font-size: 13px; left: 9px; top: 6px; }
 }
 
 /* ── Mekan filtre badge ── */
@@ -1301,7 +1309,7 @@ body:has(#cE.renkli) #ibbFooter{
 /* Vizör: köşe işaretleri + REC, yalnızca bant açıkken; sidebar'ların arasındaki görünür alana oturur.
    Odak karesi yalnızca tek mekân seçiminde (.fs-on): uçuşta büyük, varışta küçülüp kırmızıya kilitlenir. */
 .cine-vf{--vf:#111;--vf-t:calc(clamp(36px,8%,92px) + 14px);inset:0 calc(max(25%,200px) + 18px) 0 calc(max(15%,140px) + 18px);opacity:0;transition:opacity .5s}
-.map-wrap.cine-on .cine-vf{opacity:1}
+.map-wrap.vf-on .cine-vf{opacity:1}
 .cine-vf .c{position:absolute;width:22px;height:22px;border:2px solid var(--vf)}
 .cine-vf .c.tl{left:0;top:var(--vf-t);border-right:0;border-bottom:0}
 .cine-vf .c.tr{right:0;top:var(--vf-t);border-left:0;border-bottom:0}
@@ -1326,6 +1334,7 @@ body:has(#cE.renkli) #ibbFooter{
 #cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
 @media (prefers-reduced-motion:reduce){
   .cine-rec span{animation:none}
+  .cine-vf,.cine-fs,.cine-fs i{transition:none}
   .cine-grain{animation:none}
   .cine-bar{display:none}
 }

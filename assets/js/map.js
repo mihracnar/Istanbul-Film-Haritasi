@@ -233,7 +233,7 @@ function _eMapOverlayPadding(){
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let _cineTok = 0, _cineBarT = 0, _cineSelf = false;
-let _spotPts = null, _spotTarget = 0, _spotK = 0, _spotRaf = 0, _spotLast = 0;
+let _spotT = 0, _spotPts = null, _spotTarget = 0, _spotK = 0, _spotRaf = 0, _spotLast = 0;
 
 function _cineInit(){
   const g = document.getElementById('cineGrain');
@@ -252,8 +252,8 @@ function _cineInit(){
 function _cineBars(on, delay){
   const w = document.querySelector('#cE .map-wrap'); if(!w) return;
   clearTimeout(_cineBarT);
-  if(on){ if(!_CINE_RM) w.classList.add('cine-on'); return; }
-  _cineBarT = setTimeout(() => w.classList.remove('cine-on'), delay || 0);
+  if(on){ w.classList.add('vf-on'); if(!_CINE_RM) w.classList.add('cine-on'); return; }   // vizör hareketsiz de gösterilir; bant yalnızca hareket azaltılmamışsa
+  _cineBarT = setTimeout(() => w.classList.remove('cine-on', 'vf-on'), delay || 0);
 }
 /* ── Spot ışığı: seçilen mekân(lar) dışı kararır; delikler pinleri izler ── */
 function _spotDraw(){
@@ -280,7 +280,7 @@ function _spotDraw(){
 function _spotLoop(t){
   _spotRaf = 0;
   const dt = _spotLast ? Math.min(100, t - _spotLast) : 16; _spotLast = t;
-  _spotK = _CINE_RM ? _spotTarget : _spotK + (_spotTarget - _spotK) * Math.min(1, dt / 240);
+  _spotK = _CINE_RM ? _spotTarget : _spotK + (_spotTarget - _spotK) * Math.min(1, dt / 180);
   if(Math.abs(_spotTarget - _spotK) < 0.01) _spotK = _spotTarget;
   _spotDraw();
   if(_spotK !== _spotTarget){ _spotRaf = requestAnimationFrame(_spotLoop); }
@@ -309,12 +309,15 @@ function _cineFocusBox(on){
 
 /* Uçuşu sarmalar: run() kamera çağrısını yapar. Önceki hareketin moveend'i run() içinde
    (stop) tetiklendiği için dinleyici run()'dan SONRA eklenir; jeton eski uçuşları eler. */
-function _cineFlight(m, run, pts){
+function _cineFlight(m, run, pts, dur){
   const tok = ++_cineTok;
   _cineBars(true);
   _cineSpotSet(null);
   _cineFocusBox(pts && pts.length === 1);
   _cineSelf = true; try{ run(); } finally { _cineSelf = false; }
+  // Spot ışığı uçuşun ortasında yanar: kamera varırken mekân zaten ışıkta (delikler pini canlı izler)
+  clearTimeout(_spotT);
+  if(pts && pts.length && dur) _spotT = setTimeout(() => { if(tok === _cineTok) _cineSpotSet(pts); }, Math.round(dur * 0.4));
   let done = false;
   const end = () => {
     if(done || tok !== _cineTok) return;
@@ -366,7 +369,7 @@ function eFlyToLoc(loc){
     easing: _easeInOutCubic,
     padding: _eMapOverlayPadding(),
     essential: true
-  }), [loc]);
+  }), [loc], duration);
 }
 
 /* Bir filmin mekânlarına geçiş: tek mekân → eFlyToLoc, birden çok → sınırlara sığdır.
@@ -395,7 +398,7 @@ function eFlyToLocs(locs){
   _cineFlight(m, () => m.fitBounds(bounds, {
     padding, maxZoom:13, pitch:pose.pitch, bearing:pose.bearing,
     duration, curve:1.25, easing:_easeInOutCubic, essential:true
-  }), locs);
+  }), locs, duration);
 }
 
 /* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
