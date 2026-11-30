@@ -1098,6 +1098,10 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
   #cE .e-loc-badge-ico { font-size: 16px; }
 }
 
+/* Sol MEKANLAR listesinde seçilen mekânın adı yanıp söner (yönetmen seçimindeki film vurgusuyla aynı) */
+#cE .e-loc-row.flash { animation: filmFlash .9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { #cE .e-loc-row.flash { animation: none; } }
+
 
 /* ══════════════════════════════════════════════
    IBB FOOTER — birleşik (infobar dahil), beyaz tema
@@ -1255,11 +1259,11 @@ body:has(#cE.renkli) #ibbFooter{
 }
 
 /* ═══════════════════════════════════════════════
-   SİNEMA KATMANLARI — kamera geçişlerinde bant ve jenerik, sürekli tane + vinyet
+   SİNEMA KATMANLARI — kamera geçişlerinde bant, sürekli tane + vinyet
    z-index:1 → harita tuvalinin üstünde, zoom düğmeleri (2) ve arama kutusunun (800) altında.
    Hepsi pointer-events:none; haritaya tıklamayı engellemez. JS: map.js _cine*
 ═══════════════════════════════════════════════ */
-.cine-grain,.cine-vig,.cine-bar,.cine-title{position:absolute;pointer-events:none;z-index:1}
+.cine-grain,.cine-vig,.cine-bar{position:absolute;pointer-events:none;z-index:1}
 
 .cine-grain{inset:-20%;background-size:128px;opacity:.12;mix-blend-mode:multiply;animation:cineGrain .6s steps(5) infinite}
 @keyframes cineGrain{
@@ -1272,21 +1276,8 @@ body:has(#cE.renkli) #ibbFooter{
 .cine-bar.t{top:0;transform:translateY(-101%)}
 .cine-bar.b{bottom:0;transform:translateY(101%)}
 .map-wrap.cine-on .cine-bar{transform:none}
-
-.cine-title{left:calc(max(15%, 140px) + 32px);top:clamp(104px,16%,160px);max-width:calc(100% - max(15%, 140px) - max(25%, 200px) - 64px);opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease}
-.cine-title.on{opacity:1;transform:none}
-.cine-kick{font:500 11px 'DM Mono',monospace;letter-spacing:.3em;text-transform:uppercase;color:#f03010;transition:letter-spacing 1.4s ease}
-.cine-title.on .cine-kick{letter-spacing:.16em}
-.cine-main{margin-top:4px;font:600 clamp(40px,5.2vw,84px)/.92 'Teko',sans-serif;letter-spacing:.01em;color:#000;
-  text-shadow:0 0 18px rgba(255,255,255,.95),0 0 5px rgba(255,255,255,.85)}
-#cE.renkli .cine-main{color:#fff;text-shadow:0 0 18px rgba(0,0,0,.9),0 0 5px rgba(0,0,0,.8)}
 #cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
-@media (max-width:640px){
-  .cine-title{left:16px;top:clamp(70px,14%,110px);max-width:80%}
-  .cine-main{font-size:40px}
-}
 @media (prefers-reduced-motion:reduce){
   .cine-grain{animation:none}
   .cine-bar{display:none}
-  .cine-title,.cine-kick{transition:none}
 }
