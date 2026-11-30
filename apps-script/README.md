@@ -44,7 +44,8 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
   ve Görseller'e satır eklenir. Durum (★ öncelikli / normal / gizli) ve mekan karttan değiştirilir.
   Silerken, panelden yüklenmiş dosya isteğe bağlı olarak Drive'da çöpe atılır (başka klasördekilere dokunulmaz).
 - **Mekan sayfası:** Ad, kategori, ilçe, kayıp eser; konum (adres arama, haritaya tıklama, koordinat yapıştırma);
-  o mekanda çekilen filmler ve görseller.
+  o mekanda çekilen filmler (buradan film eklenip çıkarılabilir; filmin "Çekildiği yerler" listesine
+  mekanın adı yazılır/silinir) ve görseller.
 - **Ad değişikliği:** Film adı değişince görsellerdeki film adı; mekan adı değişince filmlerin çekim yeri
   listeleri ve görsellerin mekanı **tek işlemde** güncellenir (biri bu arada değiştiyse hiçbiri yazılmaz).
 

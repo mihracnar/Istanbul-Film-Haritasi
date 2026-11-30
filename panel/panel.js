@@ -959,7 +959,7 @@
       const opts = options.slice();
       if (cur && !opts.includes(cur)) opts.unshift(cur);
       sel.replaceChildren(h('option', { value: '' }, '— seçin —'), ...opts.map(o => h('option', { value: o, selected: o === cur }, o)),
-        newLabel ? h('option', { value: '__new__' }, newLabel) : null);
+        ...(newLabel ? [h('option', { value: '__new__' }, newLabel)] : []));
       sel.value = cur;
     };
     sel.addEventListener('change', async () => {
@@ -1083,7 +1083,7 @@
   function mekanForm() {
     const x = X();
     const bilgi = section('Bilgiler', h('div', { class: 'grid' },
-      field(M.name, 'Mekan adı', textInput(M.name, { after: () => paintDupPlace() }), { required: true, wide: true, forId: 'f' + M.name,
+      field(M.name, 'Mekan adı', textInput(M.name, { after: () => { paintDupPlace(); const mf = $('.mf'); if (mf && mf._paint) mf._paint(); } }), { required: true, wide: true, forId: 'f' + M.name,
         hint: 'Filmlerdeki çekim yeri adlarıyla eşleşir; ad değişirse filmlerdeki ve görsellerdeki ad da güncellenir.' }),
       field(M.category, 'Kategori', selectWithNew(M.category, x.categories.slice(), '＋ Yeni kategori…'), { required: true, forId: 'f' + M.category }),
       field(M.district, 'İlçe', selectWithNew(M.district, x.districts.slice(), null), { forId: 'f' + M.district }),
@@ -1097,20 +1097,83 @@
       h('ul', { class: 'geo-res', id: 'geo-res' })),
     h('div', { class: 'map', id: 'coord-map' }),
     h('p', { class: 'muted' }, 'Haritaya tıklayın ya da iğneyi sürükleyin.'));
-    const parts = [bilgi, konum];
+    const parts = [bilgi];
+    if (S.sel.mode === 'edit') parts.push(section('Bu mekanda çekilen filmler', mekanFilmsEditor()));
+    parts.push(konum);
     if (S.sel.mode === 'edit') {
-      const films = filmsOfPlace(S.sel.original).slice().sort((a, b) => (parseInt(a[F.year], 10) || 0) - (parseInt(b[F.year], 10) || 0));
-      parts.push(section('Bu mekanda çekilen filmler',
-        films.length ? h('ul', { class: 'film-links' }, films.map(f => h('li', null,
-          h('a', { href: '#', onclick: async e => { e.preventDefault(); if (await guard()) go('film', f[F.id]); } }, f[F.title]),
-          h('span', { class: 'muted' }, ' ' + [f[F.year], splitList(f[F.director]).join(', ')].filter(Boolean).join(' · ')))))
-          : h('p', { class: 'muted' }, 'Bu adla eşleşen film yok. Mekan filmsiz olduğu için haritada gösterilmez.')));
       const imgs = sortImages(imagesOfPlace(S.sel.original));
       parts.push(section('Bu mekandaki görseller', imgs.length ? h('div', { class: 'gallery' }, imgs.map(g => imageCard(g, { showFilm: true })))
         : h('p', { class: 'muted' }, 'Bu mekana işaretlenmiş görsel yok. Görseller film sayfasından eklenir.')));
     }
     setTimeout(() => { paintDupPlace(); paintCoord(); initPicker(); });
     return h('div', { class: 'form' }, ...parts);
+  }
+
+  /**
+   * Mekandan filme bağ: film eklemek/çıkarmak, o filmin "Çekildiği yerler" listesine bu mekanın adını
+   * yazar/siler (film sayfasındaki çipler gibi). Değişiklik anında kaydedilir.
+   */
+  function mekanFilmsEditor() {
+    const wrap = h('div', { class: 'mf' });
+    const ft = T(F.sheet);
+    const label = f => `${collapse(f[F.title]) || '(adsız film)'}${collapse(f[F.year]) ? ' (' + collapse(f[F.year]) + ')' : ''}`;
+    const optVal = f => `${label(f)} · ${keyOf(ft, f)}`;
+    function paint() {
+      const place = S.sel.original;
+      const name = collapse(place[M.name]);
+      const renamed = collapse(S.sel.draft[M.name]) !== name;
+      const films = filmsOfPlace(place).slice().sort((a, b) => (parseInt(a[F.year], 10) || 0) - (parseInt(b[F.year], 10) || 0) || trSort(a[F.title], b[F.title]));
+      const linked = new Set(films);
+      const input = h('input', { type: 'text', list: 'dl-mf', autocomplete: 'off', placeholder: 'Film adı yazın ve listeden seçin…', disabled: renamed || !name });
+      const pick = () => {
+        const v = collapse(input.value);
+        if (!v) return;
+        const key = v.includes(' · ') ? v.split(' · ').pop() : null;
+        let f = key && ft.byKey.get(key);
+        if (!f) { const same = X().filmByTitle.get(v) || []; if (same.length === 1) f = same[0]; }
+        if (!f) { toast('Listeden bir film seçin (aynı adlı filmler yıl ve numarayla ayrılır).', 'err'); return; }
+        if (linked.has(f)) { toast(`"${label(f)}" zaten bu mekana bağlı.`); input.value = ''; return; }
+        linkFilm(f, name);
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pick(); } });
+      input.addEventListener('input', e => { if ((!e.inputType || e.inputType === 'insertReplacementText') && input.value.includes(' · ')) pick(); });
+      wrap.replaceChildren(
+        h('div', { class: 'mf-add' }, input, h('button', { type: 'button', class: 'btn', disabled: renamed || !name, onclick: pick }, 'Filme ekle')),
+        h('datalist', { id: 'dl-mf' }, ft.rows.filter(f => !linked.has(f)).map(f => h('option', { value: optVal(f) }))),
+        ...(renamed ? [h('p', { class: 'warn' }, 'Mekan adı değişti; film eklemek için önce kaydedin.')] : []),
+        h('p', { class: 'hint' }, `Eklenen filmin "Çekildiği yerler" listesine "${name}" yazılır; çıkarınca oradan silinir.`),
+        films.length ? h('ul', { class: 'mf-list' }, films.map(f => h('li', null,
+          h('a', { href: '#', onclick: async e => { e.preventDefault(); if (await guard()) go('film', keyOf(ft, f)); } }, label(f)),
+          h('span', { class: 'muted' }, ' ' + splitList(f[F.director]).join(', ')),
+          h('button', { type: 'button', class: 'chip-x', title: 'Bu mekanı filmin çekim yerlerinden çıkar', onclick: () => unlinkFilm(f, name) }, '×'))))
+          : h('p', { class: 'muted' }, 'Bu mekana bağlı film yok. Filmsiz mekanlar haritada gösterilmez.'));
+    }
+    async function writePlaces(f, parts, msg) {
+      const ref = refOf(ft, f);
+      try {
+        const res = await S.adapter.update(F.sheet, ref, { [F.places]: joinList(parts) },
+          ref.id != null ? { [F.places]: f[F.places] } : fullExpected(ft, f));
+        replaceRow(ft, f, res.row, res.rowNum);
+        toast(msg, 'ok');
+        renderNav(); renderList('mekan'); refreshState(); paint();
+      } catch (e) {
+        if (e.code === 'conflict' || e.code === 'not_found') { toast('Film bu arada değişmiş; veri yeniden yükleniyor.', 'err'); reload(); }
+        else toast('Kaydedilemedi: ' + e.message, 'err');
+      }
+    }
+    function linkFilm(f, name) {
+      const parts = splitList(f[F.places]);
+      if (!parts.some(p => norm(p) === norm(name))) parts.push(name);
+      writePlaces(f, parts, `"${label(f)}" filmine "${name}" eklendi.`);
+    }
+    async function unlinkFilm(f, name) {
+      const ok = await confirmBox('Filmden çıkar', `"${name}", "${label(f)}" filminin çekim yerlerinden çıkarılacak.`, 'Çıkar', true);
+      if (!ok) return;
+      writePlaces(f, splitList(f[F.places]).filter(p => norm(p) !== norm(name)), `"${name}", "${label(f)}" filminden çıkarıldı.`);
+    }
+    paint();
+    wrap._paint = paint;
+    return wrap;
   }
 
   function paintDupPlace() {
