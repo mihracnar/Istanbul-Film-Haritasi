@@ -244,12 +244,7 @@ function eSelectLoc(id){
   eFlashFilms(loc.films); // yönetmen seçimindeki aynı dalga efekti
 
   // Galeri bar
-  const bar = document.getElementById('eLocBar');
-  bar.classList.add('loc-gallery-bar');
-  bar.innerHTML = buildLocGallerySkeleton(loc, 'E');
-  bar.style.display = 'flex';
-  bar.style.flexDirection = 'column';
-  fillLocGallery(loc.id, 'E');
+  eOpenLocGallery(loc);
 
   // Haritaya uç — yumuşak flyTo, zoom 17 (bkz. map.js eFlyToLoc)
   eFlyToLoc(loc);

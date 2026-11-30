@@ -74,7 +74,10 @@ async function openMedia(filmId){
   }
   document.querySelector('#cE .e-fp').style.visibility='hidden';
   eOpenDecadesForFilms([filmId]);
+  // Alttaki şerit: filmin tüm mekânlardaki sahneleri. Uçuştan önce açılır (padding DOM'dan ölçülür).
+  // Mobilde veya filmin görseli yoksa kapalı kalır.
   const bar=document.getElementById('eLocBar'); if(bar) bar.style.display='none';
+  if(window.innerWidth>640 && getGorsellerForFilm(f.title)) eOpenFilmGallery(f);
   clearSelLayers(); highlightFilmOnMap('E',filmId);
   const gorsel = getGorsellerForFilm(f.title);
   document.getElementById('mpDesc').textContent = f.desc || '—';
@@ -107,6 +110,10 @@ function mpGoLoc(locId){
     _mPrevSheet=null; closeMedia(); eSelectLoc(locId);
     if(window.mSetTab) window.mSetTab('harita',document.getElementById('mTabHarita'));
   } else {
+    // Film paneli açık kalır; alta yalnızca bu filmin bu mekândaki sahneleri gelir
+    // (Görseller sayfasındaki mekân sütunu eşleşmezse filmin tüm sahneleri — diğer filmler değil; bkz. fillLocGallery).
+    // Galeri, uçuştan ÖNCE açılır: _eMapOverlayPadding alt payı DOM'dan ölçer, pin galerinin arkasında kalmaz.
+    eOpenLocGallery(loc, currentFilm);
     eFlyToLoc(loc);
   }
 }
@@ -125,7 +132,7 @@ function closeMedia(){
    LOC GALLERY
 ══════════════════════════════════════════════ */
 let gLbItems=[]; let gLbCur=0;
-function buildLocGallerySkeleton(loc,theme){
+function buildLocGallerySkeleton(loc,theme,film){
   const isDark = document.getElementById('cE')?.classList.contains('renkli');
   const accentLabel={A:'#c8a252',B:'#d42b1e',D:'#c47c1e',E: isDark ? '#f03010' : '#111'}[theme];
   const nameColor = isDark ? '#F7F7F7' : '#111';
@@ -134,27 +141,65 @@ function buildLocGallerySkeleton(loc,theme){
   const kayipBadge = loc.kayip
     ? `<span class="loc-gallery-kayip-badge" style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:#8a8a8a;padding:2px 7px;border-radius:2px;font-family:'DM Mono',monospace;white-space:nowrap;">Kayıp Eser</span>`
     : '';
-  const headHTML=`<span style="font-size:7px;color:${accentLabel};letter-spacing:2px;text-transform:uppercase;${typeFont}">${loc.cat||loc.type}</span><span style="font-size:${theme==='E'?'16':'15'}px;color:${nameColor};${theme==='D'?'font-style:italic;':''}">${loc.name}</span>${kayipBadge}<span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${loc.ilce}</span><span class="loc-gallery-count" style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('${theme}')">×</button>`;
+  const headHTML=`<span style="font-size:7px;color:${accentLabel};letter-spacing:2px;text-transform:uppercase;${typeFont}">${loc.cat||loc.type}</span><span style="font-size:${theme==='E'?'16':'15'}px;color:${nameColor};${theme==='D'?'font-style:italic;':''}">${loc.name}</span>${kayipBadge}<span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${loc.ilce}</span>${film?`<span style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;letter-spacing:1px">· ${film.title}</span>`:''}<span class="loc-gallery-count" style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('${theme}')">×</button>`;
   return `<div class="loc-gallery-head">${headHTML}</div><div class="loc-gallery-scroll" id="locGalleryScroll-${theme}">${skeletons}</div>`;
 }
-async function fillLocGallery(locId,theme){
+/* ── Sahne ↔ mekân eşleştirme: Görseller sayfasındaki "mekan" metni, mekân adıyla (ya da M-id) karşılaştırılır ── */
+const _galNorm = s => String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function _sceneAtLoc(item, loc){
+  const m = _galNorm(item.mekan), n = _galNorm(loc.name);
+  if(!m) return false;
+  return m === n || m === String(loc.id) || m === 'm'+loc.id || (n.length > 3 && (m.includes(n) || n.includes(m)));
+}
+/* Bir filmin sahneleri; loc verilirse yalnızca o mekândakiler. capMekan: alt yazı mekân adı olsun */
+function _sceneEntries(film, loc, capMekan){
+  const g = getGorsellerForFilm(film.title); if(!g) return [];
+  const items = g.items || g.stills.map(u => ({ url:u, mekan:'' }));
+  return items.filter(i => !loc || _sceneAtLoc(i, loc))
+              .map(i => ({ url:i.url, film, caption:(capMekan && i.mekan) ? i.mekan : film.title }));
+}
+function _renderGalleryEntries(entries, theme){
+  const scrollEl = document.getElementById('locGalleryScroll-'+theme); if(!scrollEl) return;
+  gLbItems = entries.map(e => ({ url:e.url, filmTitle:e.film.title, year:e.film.year, filmId:e.film.id }));
+  scrollEl.innerHTML = entries.map((e,idx) =>
+    `<div class="loc-gallery-item" onclick="openGLb(${idx})"><img src="${e.url}" loading="lazy" alt="${e.film.title}"><div class="loc-gallery-caption">${e.caption}</div></div>`).join('');
+  const countEl = scrollEl.closest('.loc-gallery-bar,[id^="e"],[id^="a"],[id^="b"],[id^="d"]')?.querySelector('.loc-gallery-count');
+  if(countEl) countEl.textContent = gLbItems.length+' görsel';
+}
+
+/* Alttaki mekân görsel paneli (galeri çubuğu) — eSelectLoc ve film paneli çipleri ortak kullanır.
+   film verilirse (çip): yalnızca O FİLMİN görselleri — bu mekândakiler; sütun eşleşmesi henüz yoksa filmin tüm sahneleri.
+   Mekân seçiminden farkı: orada mekânda çekilen TÜM filmlerin fotoğrafları gösterilir. */
+function eOpenLocGallery(loc, film){
+  const bar = document.getElementById('eLocBar'); if(!bar || !loc) return;
+  bar.classList.add('loc-gallery-bar');
+  bar.innerHTML = buildLocGallerySkeleton(loc, 'E', film);
+  bar.style.display = 'flex';
+  bar.style.flexDirection = 'column';
+  fillLocGallery(loc.id, 'E', film);
+}
+/* Film seçilince: filmin tüm mekânlardaki sahneleri */
+function eOpenFilmGallery(film){
+  const bar = document.getElementById('eLocBar'); if(!bar || !film) return;
+  const isDark = document.getElementById('cE')?.classList.contains('renkli');
+  const accent = isDark ? '#f03010' : '#111', nameColor = isDark ? '#F7F7F7' : '#111';
+  bar.classList.add('loc-gallery-bar');
+  bar.innerHTML = `<div class="loc-gallery-head"><span style="font-size:8px;color:${accent};letter-spacing:2px;text-transform:uppercase;font-family:'DM Mono',monospace">Film</span><span style="font-size:16px;color:${nameColor}">${film.title}</span><span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${film.year}</span><span class="loc-gallery-count" style="font-size:8px;color:${accent};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('E')">×</button></div><div class="loc-gallery-scroll" id="locGalleryScroll-E"><div class="loc-gallery-item loc-gallery-skeleton"></div></div>`;
+  bar.style.display = 'flex';
+  bar.style.flexDirection = 'column';
+  _renderGalleryEntries(_sceneEntries(film, null, true), 'E');
+}
+async function fillLocGallery(locId,theme,film){
   const loc=LOC_MAP[locId]; if(!loc) return;
-  const scrollEl=document.getElementById('locGalleryScroll-'+theme); if(!scrollEl) return;
-  const films=loc.films.map(fid=>FILM_MAP[fid]).filter(Boolean);
-  gLbItems = [];
-  const itemsHTML = films.flatMap(f => {
-    const gorsel = getGorsellerForFilm(f.title);
-    const urls = gorsel?.stills?.length ? gorsel.stills : [];
-    if(!urls.length) return [];
-    return urls.map(url => {
-      const idx = gLbItems.length;
-      gLbItems.push({url, filmTitle:f.title, year:f.year, filmId:f.id});
-      return `<div class="loc-gallery-item" onclick="openGLb(${idx})"><img src="${url}" loading="lazy" alt="${f.title}"><div class="loc-gallery-caption">${f.title}</div></div>`;
-    });
-  }).join('');
-  scrollEl.innerHTML=itemsHTML;
-  const countEl=scrollEl.closest('.loc-gallery-bar,[id^="e"],[id^="a"],[id^="b"],[id^="d"]')?.querySelector('.loc-gallery-count');
-  if(countEl) countEl.textContent=gLbItems.length+' görsel';
+  if(!document.getElementById('locGalleryScroll-'+theme)) return;
+  let entries;
+  if(film){
+    entries = _sceneEntries(film, loc, false);                        // filmin bu mekândaki sahneleri
+    if(!entries.length) entries = _sceneEntries(film, null, false);   // eşleştirme yoksa filmin tüm sahneleri (diğer filmler değil)
+  } else {
+    entries = loc.films.map(fid=>FILM_MAP[fid]).filter(Boolean).flatMap(f => _sceneEntries(f, null, false));
+  }
+  _renderGalleryEntries(entries, theme);
 }
 
 function closeGalleryBar(theme){
@@ -162,7 +207,8 @@ function closeGalleryBar(theme){
   const el=document.getElementById(bars[theme]);
   if(el) el.style.display='none';
   if(theme==='E') requestAnimationFrame(()=>maps.E?.resize());
-  clearSelLayers();
+  // Film paneli açıkken galeriyi kapatmak filmin spot ışığını söndürmesin
+  if(!document.getElementById('mp')?.classList.contains('open')) clearSelLayers();
   document.querySelectorAll(`#c${theme} .fl,#c${theme} .rp-film,#c${theme} .o-fl,#c${theme} .e-film-row`).forEach(e=>e.classList.remove('on'));
   // Mekan filtresini temizle
   eActiveLoc = null;
