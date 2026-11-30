@@ -233,7 +233,7 @@ function _eMapOverlayPadding(){
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let _cineTok = 0, _cineBarT = 0, _cineSelf = false;
-let _spotT = 0, _spotPts = null, _spotTarget = 0, _spotK = 0, _spotRaf = 0, _spotLast = 0;
+let _userInT = -1e9, _spotT = 0, _spotPts = null, _spotTarget = 0, _spotK = 0, _spotRaf = 0, _spotLast = 0;
 
 function _cineInit(){
   const g = document.getElementById('cineGrain');
@@ -287,6 +287,7 @@ function _spotLoop(t){
   else { _spotLast = 0; if(_spotTarget === 0) _spotPts = null; }
 }
 function _cineSpotSet(locs){
+  if(!locs || !locs.length) clearTimeout(_spotT);   // bekleyen "uçuş ortasında yak" zamanlayıcısını da iptal et
   if(locs && locs.length){ _spotPts = locs.map(l => [l.lng, l.lat]); _spotTarget = 1; }
   else _spotTarget = 0;
   if(!_spotRaf) _spotRaf = requestAnimationFrame(_spotLoop);
@@ -448,7 +449,12 @@ function createMap(id, theme){
 
   m.on('pitch', () => _cineDof(m));
   m.on('render', () => { if(_spotK > 0.01 && !_spotRaf) _spotDraw(); });
-  m.on('movestart', () => { if(!_cineSelf && _spotTarget) _cineSpotSet(null); });   // kullanıcı sürükler / filtre uçuşu → spot söner
+  // Kullanıcı sürükler/zoom yapar → spot kalır, delikler pinleri izler. (MapLibre tekerlek zoom'unda
+  // movestart.originalEvent yok; bu yüzden harita üstündeki son kullanıcı girdisinin zamanına bakılır.)
+  // Kodla başlayan başka bir uçuş (filtre vb.) → spot söner.
+  ['wheel','mousedown','touchstart','keydown'].forEach(ev =>
+    m.getCanvasContainer().addEventListener(ev, () => { _userInT = performance.now(); }, { passive:true, capture:true }));
+  m.on('movestart', () => { if(!_cineSelf && _spotTarget && performance.now() - _userInT > 1500) _cineSpotSet(null); });
   m.on('load', () => {
     const _t = performance.now();
     _setupEMapSources(m);
@@ -748,7 +754,8 @@ function clearHighlights(){
   eActiveLoc = null;
 }
 
-function clearSelLayers(){}
+/* Seçim temizlendiğinde (mekân/film kapatma, sıfırlama, yeni seçim) spot ışığı da söner. */
+function clearSelLayers(){ _cineSpotSet(null); }
 
 /* ══════════════════════════════════════════════
    MOBİL TAB & SHEET
