@@ -14,7 +14,6 @@ button{cursor:pointer;font-family:inherit}
 /* ── INFOBAR ──────────────────────────────────── */
 #infobar{background:#f8f8f8;border-top:1px solid #e0e0e0;padding:5px 16px;font-size:8px;color:#999;display:flex;align-items:center;flex-shrink:0;font-family:'DM Mono',monospace}
 #desc{color:#aaa}
-#infobar .h{margin-left:auto;color:#ccc}
 
 /* ── MAP CONTAINER ────────────────────────────── */
 .map-wrap{position:relative;overflow:hidden}
