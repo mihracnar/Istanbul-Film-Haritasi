@@ -111,7 +111,7 @@ function mpGoLoc(locId){
     if(window.mSetTab) window.mSetTab('harita',document.getElementById('mTabHarita'));
   } else {
     // Film paneli açık kalır; alta yalnızca bu filmin bu mekândaki sahneleri gelir
-    // (Görseller sayfasındaki mekân sütunu eşleşmezse mekânın tüm fotoğrafları — bkz. fillLocGallery).
+    // (Görseller sayfasındaki mekân sütunu eşleşmezse filmin tüm sahneleri — diğer filmler değil; bkz. fillLocGallery).
     // Galeri, uçuştan ÖNCE açılır: _eMapOverlayPadding alt payı DOM'dan ölçer, pin galerinin arkasında kalmaz.
     eOpenLocGallery(loc, currentFilm);
     eFlyToLoc(loc);
@@ -168,7 +168,8 @@ function _renderGalleryEntries(entries, theme){
 }
 
 /* Alttaki mekân görsel paneli (galeri çubuğu) — eSelectLoc ve film paneli çipleri ortak kullanır.
-   film verilirse (çip): o filmin bu mekândaki sahneleri; eşleşme yoksa mekânın tüm fotoğrafları (film önde). */
+   film verilirse (çip): yalnızca O FİLMİN görselleri — bu mekândakiler; sütun eşleşmesi henüz yoksa filmin tüm sahneleri.
+   Mekân seçiminden farkı: orada mekânda çekilen TÜM filmlerin fotoğrafları gösterilir. */
 function eOpenLocGallery(loc, film){
   const bar = document.getElementById('eLocBar'); if(!bar || !loc) return;
   bar.classList.add('loc-gallery-bar');
@@ -191,11 +192,12 @@ function eOpenFilmGallery(film){
 async function fillLocGallery(locId,theme,film){
   const loc=LOC_MAP[locId]; if(!loc) return;
   if(!document.getElementById('locGalleryScroll-'+theme)) return;
-  let entries = film ? _sceneEntries(film, loc, false) : [];
-  if(!entries.length){
-    const films = loc.films.map(fid=>FILM_MAP[fid]).filter(Boolean);
-    if(film) films.sort((a,b) => (b===film) - (a===film));
-    entries = films.flatMap(f => _sceneEntries(f, null, false));
+  let entries;
+  if(film){
+    entries = _sceneEntries(film, loc, false);                        // filmin bu mekândaki sahneleri
+    if(!entries.length) entries = _sceneEntries(film, null, false);   // eşleştirme yoksa filmin tüm sahneleri (diğer filmler değil)
+  } else {
+    entries = loc.films.map(fid=>FILM_MAP[fid]).filter(Boolean).flatMap(f => _sceneEntries(f, null, false));
   }
   _renderGalleryEntries(entries, theme);
 }
