@@ -1296,18 +1296,13 @@ body:has(#cE.renkli) #ibbFooter{
 .cine-fs i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.cine-fs i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
 .map-wrap.fs-on .cine-fs{opacity:.95}
 .cine-fs.lock{transform:scale(1)}
-/* Kilitlenince kare yanında kırmızı REC noktası: "kayıt başladı" (yalnızca nokta, yazı yok) */
-.cine-fs-rec{position:absolute;right:-18px;top:3px;width:9px;height:9px;border-radius:50%;background:#f03010;opacity:0;transform:scale(.3)}
-.cine-fs.lock .cine-fs-rec{opacity:1;transform:none;transition:opacity .2s .4s,transform .3s .4s cubic-bezier(.2,.9,.3,1.4);animation:cineRec 1s steps(2) .8s infinite}
-@keyframes cineRec{50%{opacity:.2}}
 .cine-fs.lock i{border-color:#f03010}
 @media (min-width:900px) and (min-height:1600px){
   .cine-fs{width:104px;height:104px;margin:-52px 0 0 -52px}.cine-fs i{width:22px;height:22px;border-width:3px}
-  .cine-fs-rec{width:14px;height:14px;right:-28px;top:5px}
 }
 #cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
 @media (prefers-reduced-motion:reduce){
-  .cine-vf,.cine-fs,.cine-fs i,.cine-fs-rec{transition:none!important;animation:none!important}
+  .cine-vf,.cine-fs,.cine-fs i{transition:none!important}
   .cine-grain{animation:none}
   .cine-bar{display:none}
 }
