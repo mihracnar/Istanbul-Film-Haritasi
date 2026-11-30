@@ -219,8 +219,6 @@ function eSelectLoc(id){
   bar.style.flexDirection = 'column';
   fillLocGallery(loc.id, 'E');
 
-  // Haritaya uç — MapLibre flyTo ([lng, lat] sırası!)
-  if(maps.E){
-    maps.E.flyTo({ center:[loc.lng, loc.lat], zoom:15, duration:500, padding:_eMapOverlayPadding() });
-  }
+  // Haritaya uç — yumuşak flyTo, zoom 17 (bkz. map.js eFlyToLoc)
+  eFlyToLoc(loc);
 }
