@@ -225,14 +225,15 @@ function _eMapOverlayPadding(){
 }
 
 /* ══════════════════════════════════════════════
-   SİNEMA KATMANLARI — bant, tane, vinyet
+   SİNEMA KATMANLARI — bant, tane, vinyet, spot ışığı, sığ alan derinliği, vizör
    Kamera uçuşu başlayınca üst/alt bant süzülür, varınca geri çekilir.
    Tane ve vinyet CSS'te sürekli. Hepsi style.css `.cine-*`;
    prefers-reduced-motion'da bant kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
    mekân adı sağ panelde ve sol listede vurgulanıyor — ui.js eSelectLoc.)
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-let _cineTok = 0, _cineBarT = 0;
+let _cineTok = 0, _cineBarT = 0, _cineSelf = false;
+let _spotPts = null, _spotTarget = 0, _spotK = 0, _spotRaf = 0, _spotLast = 0;
 
 function _cineInit(){
   const g = document.getElementById('cineGrain');
@@ -254,17 +255,75 @@ function _cineBars(on, delay){
   if(on){ if(!_CINE_RM) w.classList.add('cine-on'); return; }
   _cineBarT = setTimeout(() => w.classList.remove('cine-on'), delay || 0);
 }
+/* ── Spot ışığı: seçilen mekân(lar) dışı kararır; delikler pinleri izler ── */
+function _spotDraw(){
+  const cv = document.getElementById('cineSpot'), m = maps && maps.E;
+  if(!cv || !m || !_spotPts) return;
+  const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  if(_spotK < 0.01) return;
+  const cr = m.getContainer().getBoundingClientRect(), br = box.getBoundingClientRect();
+  const ox = cr.left - br.left, oy = cr.top - br.top;
+  ctx.fillStyle = `rgba(6,6,10,${0.62 * _spotK})`; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation = 'destination-out';
+  const R = Math.min(W,H) * (_spotPts.length === 1 ? 0.27 : 0.16), sq = 0.6 + 0.4 * Math.cos(m.getPitch() * Math.PI / 180);
+  _spotPts.forEach(ll => {
+    const p = m.project(ll);
+    ctx.save(); ctx.translate(p.x + ox, p.y + oy); ctx.scale(1, sq);
+    const g = ctx.createRadialGradient(0,0,R*0.16,0,0,R);
+    g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(0.55,'rgba(0,0,0,.72)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(-R,-R,2*R,2*R); ctx.restore();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+function _spotLoop(t){
+  _spotRaf = 0;
+  const dt = _spotLast ? Math.min(100, t - _spotLast) : 16; _spotLast = t;
+  _spotK = _CINE_RM ? _spotTarget : _spotK + (_spotTarget - _spotK) * Math.min(1, dt / 240);
+  if(Math.abs(_spotTarget - _spotK) < 0.01) _spotK = _spotTarget;
+  _spotDraw();
+  if(_spotK !== _spotTarget){ _spotRaf = requestAnimationFrame(_spotLoop); }
+  else { _spotLast = 0; if(_spotTarget === 0) _spotPts = null; }
+}
+function _cineSpotSet(locs){
+  if(locs && locs.length){ _spotPts = locs.map(l => [l.lng, l.lat]); _spotTarget = 1; }
+  else _spotTarget = 0;
+  if(!_spotRaf) _spotRaf = requestAnimationFrame(_spotLoop);
+}
+/* Sığ alan derinliği: eğim arttıkça üst/alt kenar bulanıklaşır */
+function _cineDof(m){
+  const k = Math.max(0, Math.min(1, m.getPitch() / 40));
+  ['cineDofT','cineDofB'].forEach(id => { const e = document.getElementById(id); if(e){ e.style.opacity = k; e.style.display = k < 0.02 ? 'none' : 'block'; } });
+}
+/* Odak karesi: yalnızca tek mekânda, görünen harita alanının ortasında */
+function _cineFocusBox(on){
+  const w = document.querySelector('#cE .map-wrap'), fs = document.getElementById('cineFs'); if(!w || !fs) return;
+  w.classList.toggle('fs-on', !!on); fs.classList.remove('lock');
+  if(!on) return;
+  const ov = _eMapOverlayPadding(), W = w.clientWidth, H = w.clientHeight;
+  const pr = fs.parentElement.getBoundingClientRect(), wr = w.getBoundingClientRect();   // .cine-vf sidebar'lar arasına inset'li
+  fs.style.left = (ov.left + (W - ov.left - ov.right) / 2 - (pr.left - wr.left)) + 'px';
+  fs.style.top  = (ov.top  + (H - ov.top  - ov.bottom) / 2 - (pr.top  - wr.top))  + 'px';
+}
+
 /* Uçuşu sarmalar: run() kamera çağrısını yapar. Önceki hareketin moveend'i run() içinde
    (stop) tetiklendiği için dinleyici run()'dan SONRA eklenir; jeton eski uçuşları eler. */
-function _cineFlight(m, run){
+function _cineFlight(m, run, pts){
   const tok = ++_cineTok;
   _cineBars(true);
-  run();
+  _cineSpotSet(null);
+  _cineFocusBox(pts && pts.length === 1);
+  _cineSelf = true; try{ run(); } finally { _cineSelf = false; }
   let done = false;
   const end = () => {
     if(done || tok !== _cineTok) return;
     done = true;
     _cineBars(false, 3200);
+    if(pts && pts.length){
+      _cineSpotSet(pts);
+      if(pts.length === 1){ const fs = document.getElementById('cineFs'); if(fs) fs.classList.add('lock'); }
+    }
   };
   m.once('moveend', end);
   setTimeout(end, 3200);   // moveend gelmezse güvence (en uzun uçuş 2.4sn)
@@ -307,7 +366,7 @@ function eFlyToLoc(loc){
     easing: _easeInOutCubic,
     padding: _eMapOverlayPadding(),
     essential: true
-  }));
+  }), [loc]);
 }
 
 /* Bir filmin mekânlarına geçiş: tek mekân → eFlyToLoc, birden çok → sınırlara sığdır.
@@ -336,7 +395,7 @@ function eFlyToLocs(locs){
   _cineFlight(m, () => m.fitBounds(bounds, {
     padding, maxZoom:13, pitch:pose.pitch, bearing:pose.bearing,
     duration, curve:1.25, easing:_easeInOutCubic, essential:true
-  }));
+  }), locs);
 }
 
 /* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
@@ -384,6 +443,9 @@ function createMap(id, theme){
   m.addControl(new maplibregl.AttributionControl({ compact:true }), 'bottom-right');
   maps[theme] = m;
 
+  m.on('pitch', () => _cineDof(m));
+  m.on('render', () => { if(_spotK > 0.01 && !_spotRaf) _spotDraw(); });
+  m.on('movestart', () => { if(!_cineSelf && _spotTarget) _cineSpotSet(null); });   // kullanıcı sürükler / filtre uçuşu → spot söner
   m.on('load', () => {
     const _t = performance.now();
     _setupEMapSources(m);

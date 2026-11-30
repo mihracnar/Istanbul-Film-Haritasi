@@ -168,6 +168,19 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 #preview[data-theme="E"] .loc-gallery-caption{background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-family:'DM Mono',monospace}
 #preview[data-theme="E"] .loc-gallery-close{color:#f03010}
 #cE.renkli .loc-gallery-bar{background:#222!important;border-top:2px solid #f03010!important}
+/* 35 mm dokunuşu: galeri çubuğunun üst ve alt kenarında ince perforasyon sırası (yalnızca süs, yerleşimi değiştirmez) */
+#preview[data-theme="E"] .loc-gallery-bar,
+#cE .loc-gallery-bar{
+  background-image:var(--perf),var(--perf);
+  background-repeat:repeat-x,repeat-x;
+  background-position:0 3px,0 calc(100% - 3px);
+  background-size:14px 5px,14px 5px;
+  --perf:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='5'><rect x='3' y='0' width='8' height='5' rx='1.2' fill='%23d9d5cb'/></svg>");
+}
+#cE.renkli .loc-gallery-bar{
+  background-image:var(--perfd),var(--perfd)!important;
+  --perfd:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='5'><rect x='3' y='0' width='8' height='5' rx='1.2' fill='%23454545'/></svg>");
+}
 #cE.renkli .loc-gallery-head{background:#1c1c1c!important;border-bottom:1px solid #383838!important}
 #cE.renkli .loc-gallery-close{color:#f03010!important}
 #cE.renkli .loc-gallery-item:hover{border-color:#f03010!important}
@@ -1263,7 +1276,7 @@ body:has(#cE.renkli) #ibbFooter{
    z-index:1 → harita tuvalinin üstünde, zoom düğmeleri (2) ve arama kutusunun (800) altında.
    Hepsi pointer-events:none; haritaya tıklamayı engellemez. JS: map.js _cine*
 ═══════════════════════════════════════════════ */
-.cine-grain,.cine-vig,.cine-bar{position:absolute;pointer-events:none;z-index:1}
+.cine-grain,.cine-vig,.cine-bar,.cine-spot,.cine-dof,.cine-vf{position:absolute;pointer-events:none;z-index:1}
 
 .cine-grain{inset:-20%;background-size:128px;opacity:.12;mix-blend-mode:multiply;animation:cineGrain .6s steps(5) infinite}
 @keyframes cineGrain{
@@ -1276,8 +1289,43 @@ body:has(#cE.renkli) #ibbFooter{
 .cine-bar.t{top:0;transform:translateY(-101%)}
 .cine-bar.b{bottom:0;transform:translateY(101%)}
 .map-wrap.cine-on .cine-bar{transform:none}
+
+/* Spot ışığı (canvas, map.js _spotDraw) */
+.cine-spot{inset:0;width:100%;height:100%}
+
+/* Sığ alan derinliği: eğimli görünümde üst ve alt kenar bulanık (opaklık = eğim, map.js _cineDof) */
+.cine-dof{left:0;right:0;opacity:0;display:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.cine-dof.t{top:0;height:34%;-webkit-mask-image:linear-gradient(to bottom,#000 0,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,transparent 100%)}
+.cine-dof.b{bottom:0;height:22%;-webkit-mask-image:linear-gradient(to top,#000 0,transparent 100%);mask-image:linear-gradient(to top,#000 0,transparent 100%)}
+
+/* Vizör: köşe işaretleri + REC, yalnızca bant açıkken; sidebar'ların arasındaki görünür alana oturur.
+   Odak karesi yalnızca tek mekân seçiminde (.fs-on): uçuşta büyük, varışta küçülüp kırmızıya kilitlenir. */
+.cine-vf{--vf:#111;--vf-t:calc(clamp(36px,8%,92px) + 14px);inset:0 calc(max(25%,200px) + 18px) 0 calc(max(15%,140px) + 18px);opacity:0;transition:opacity .5s}
+.map-wrap.cine-on .cine-vf{opacity:1}
+.cine-vf .c{position:absolute;width:22px;height:22px;border:2px solid var(--vf)}
+.cine-vf .c.tl{left:0;top:var(--vf-t);border-right:0;border-bottom:0}
+.cine-vf .c.tr{right:0;top:var(--vf-t);border-left:0;border-bottom:0}
+.cine-vf .c.bl{left:0;bottom:var(--vf-t);border-right:0;border-top:0}
+.cine-vf .c.br{right:0;bottom:var(--vf-t);border-left:0;border-top:0}
+.cine-rec{position:absolute;left:32px;top:calc(var(--vf-t) + 1px);display:flex;align-items:center;gap:7px;font:500 11px 'DM Mono',monospace;letter-spacing:.22em;color:var(--vf)}
+.cine-rec span{width:8px;height:8px;border-radius:50%;background:#f03010;animation:cineRec 1s steps(2) infinite}
+@keyframes cineRec{50%{opacity:.25}}
+#cE.renkli .cine-vf{--vf:#fff}
+.cine-fs{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;transform:scale(2.6);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.cine-fs i{position:absolute;width:14px;height:14px;border:2px solid var(--vf);transition:border-color .25s}
+.cine-fs i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.cine-fs i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.cine-fs i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.cine-fs i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.map-wrap.fs-on .cine-fs{opacity:.95}
+.cine-fs.lock{transform:scale(1)}
+.cine-fs.lock i{border-color:#f03010}
+@media (min-width:900px) and (min-height:1600px){
+  .cine-vf .c{width:36px;height:36px;border-width:3px}
+  .cine-rec{left:52px;font-size:18px}.cine-rec span{width:12px;height:12px}
+  .cine-fs{width:104px;height:104px;margin:-52px 0 0 -52px}.cine-fs i{width:22px;height:22px;border-width:3px}
+}
 #cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
 @media (prefers-reduced-motion:reduce){
+  .cine-rec span{animation:none}
   .cine-grain{animation:none}
   .cine-bar{display:none}
 }
