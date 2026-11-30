@@ -588,6 +588,7 @@ function getGorsellerForFilm(filmTitle) {
     poster:   null,
     backdrop: items[0].url,
     desc:     '',
+    items:    items.map(i => ({ url:i.url, mekan:i.mekan })),   // sahne ↔ mekân eşleştirmesi için (Görseller sayfası C sütunu)
     mekanlar: items.map(i => i.mekan).filter(Boolean),
     fromGorselSheet: true
   };
