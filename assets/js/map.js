@@ -107,6 +107,11 @@ function mpGoLoc(locId){
     _mPrevSheet=null; closeMedia(); eSelectLoc(locId);
     if(window.mSetTab) window.mSetTab('harita',document.getElementById('mTabHarita'));
   } else {
+    // Film paneli açık kalır; alta o mekânın görsel paneli açılır.
+    // Şimdilik mekânın tüm fotoğrafları; film–mekân sahne eşleştirmesi gelince fillLocGallery
+    // yalnızca currentFilm'in o mekândaki sahnelerini gösterecek.
+    // Galeri, uçuştan ÖNCE açılır: _eMapOverlayPadding alt payı DOM'dan ölçer, pin galerinin arkasında kalmaz.
+    eOpenLocGallery(loc);
     eFlyToLoc(loc);
   }
 }
@@ -137,6 +142,15 @@ function buildLocGallerySkeleton(loc,theme){
   const headHTML=`<span style="font-size:7px;color:${accentLabel};letter-spacing:2px;text-transform:uppercase;${typeFont}">${loc.cat||loc.type}</span><span style="font-size:${theme==='E'?'16':'15'}px;color:${nameColor};${theme==='D'?'font-style:italic;':''}">${loc.name}</span>${kayipBadge}<span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${loc.ilce}</span><span class="loc-gallery-count" style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('${theme}')">×</button>`;
   return `<div class="loc-gallery-head">${headHTML}</div><div class="loc-gallery-scroll" id="locGalleryScroll-${theme}">${skeletons}</div>`;
 }
+/* Alttaki mekân görsel panelini (galeri çubuğu) açar — eSelectLoc ve film paneli çipleri ortak kullanır */
+function eOpenLocGallery(loc){
+  const bar = document.getElementById('eLocBar'); if(!bar || !loc) return;
+  bar.classList.add('loc-gallery-bar');
+  bar.innerHTML = buildLocGallerySkeleton(loc, 'E');
+  bar.style.display = 'flex';
+  bar.style.flexDirection = 'column';
+  fillLocGallery(loc.id, 'E');
+}
 async function fillLocGallery(locId,theme){
   const loc=LOC_MAP[locId]; if(!loc) return;
   const scrollEl=document.getElementById('locGalleryScroll-'+theme); if(!scrollEl) return;
@@ -162,7 +176,8 @@ function closeGalleryBar(theme){
   const el=document.getElementById(bars[theme]);
   if(el) el.style.display='none';
   if(theme==='E') requestAnimationFrame(()=>maps.E?.resize());
-  clearSelLayers();
+  // Film paneli açıkken galeriyi kapatmak filmin spot ışığını söndürmesin
+  if(!document.getElementById('mp')?.classList.contains('open')) clearSelLayers();
   document.querySelectorAll(`#c${theme} .fl,#c${theme} .rp-film,#c${theme} .o-fl,#c${theme} .e-film-row`).forEach(e=>e.classList.remove('on'));
   // Mekan filtresini temizle
   eActiveLoc = null;
