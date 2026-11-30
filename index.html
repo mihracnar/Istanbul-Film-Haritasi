@@ -112,9 +112,15 @@
     <div class="e-map-col">
     <div class="map-wrap">
       <div class="lmap" id="mapE"></div>
-      <!-- Sinema katmanları: tane, vinyet, bant (map.js _cine*) -->
+      <!-- Sinema katmanları: spot ışığı, sığ alan derinliği, tane, vinyet, odak karesi, bant (map.js _cine*) -->
+      <canvas class="cine-spot" id="cineSpot"></canvas>
+      <div class="cine-dof t" id="cineDofT"></div>
+      <div class="cine-dof b" id="cineDofB"></div>
       <div class="cine-grain" id="cineGrain"></div>
       <div class="cine-vig"></div>
+      <div class="cine-vf">
+        <div class="cine-fs" id="cineFs"><i></i><i></i><i></i><i></i></div>
+      </div>
       <div class="cine-bar t"></div>
       <div class="cine-bar b"></div>
       <div class="e-search-wrap" id="eSearchWrap">

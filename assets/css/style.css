@@ -1263,7 +1263,7 @@ body:has(#cE.renkli) #ibbFooter{
    z-index:1 → harita tuvalinin üstünde, zoom düğmeleri (2) ve arama kutusunun (800) altında.
    Hepsi pointer-events:none; haritaya tıklamayı engellemez. JS: map.js _cine*
 ═══════════════════════════════════════════════ */
-.cine-grain,.cine-vig,.cine-bar{position:absolute;pointer-events:none;z-index:1}
+.cine-grain,.cine-vig,.cine-bar,.cine-spot,.cine-dof,.cine-vf{position:absolute;pointer-events:none;z-index:1}
 
 .cine-grain{inset:-20%;background-size:128px;opacity:.12;mix-blend-mode:multiply;animation:cineGrain .6s steps(5) infinite}
 @keyframes cineGrain{
@@ -1276,8 +1276,33 @@ body:has(#cE.renkli) #ibbFooter{
 .cine-bar.t{top:0;transform:translateY(-101%)}
 .cine-bar.b{bottom:0;transform:translateY(101%)}
 .map-wrap.cine-on .cine-bar{transform:none}
+
+/* Spot ışığı (canvas, map.js _spotDraw) */
+.cine-spot{inset:0;width:100%;height:100%}
+
+/* Sığ alan derinliği: eğimli görünümde üst ve alt kenar bulanık (opaklık = eğim, map.js _cineDof) */
+.cine-dof{left:0;right:0;opacity:0;display:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.cine-dof.t{top:0;height:34%;-webkit-mask-image:linear-gradient(to bottom,#000 0,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,transparent 100%)}
+.cine-dof.b{bottom:0;height:22%;-webkit-mask-image:linear-gradient(to top,#000 0,transparent 100%);mask-image:linear-gradient(to top,#000 0,transparent 100%)}
+
+/* Odak karesi: yalnızca tek mekân seçiminde (.fs-on); uçuşta büyük, varışta küçülüp kırmızıya kilitlenir.
+   .cine-vf sidebar'lar arasındaki görünür alana oturan kap (map.js _cineFocusBox konumlar). */
+.cine-vf{--vf:#111;inset:0 calc(max(25%,200px) + 18px) 0 calc(max(15%,140px) + 18px);opacity:0;transition:opacity .5s}
+.map-wrap.vf-on .cine-vf{opacity:1}
+#cE.renkli .cine-vf{--vf:#fff}
+.cine-fs{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;transform:scale(2.6);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.cine-fs i{position:absolute;width:14px;height:14px;border:2px solid var(--vf);transition:border-color .25s}
+.cine-fs i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.cine-fs i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.cine-fs i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.cine-fs i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.map-wrap.fs-on .cine-fs{opacity:.95}
+.cine-fs.lock{transform:scale(1)}
+.cine-fs.lock i{border-color:#f03010}
+@media (min-width:900px) and (min-height:1600px){
+  .cine-fs{width:104px;height:104px;margin:-52px 0 0 -52px}.cine-fs i{width:22px;height:22px;border-width:3px}
+}
 #cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
 @media (prefers-reduced-motion:reduce){
+  .cine-vf,.cine-fs,.cine-fs i{transition:none!important}
   .cine-grain{animation:none}
   .cine-bar{display:none}
 }
