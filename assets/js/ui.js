@@ -152,6 +152,22 @@ function eLocBadgeClear(){
   eApplyFilters();
 }
 
+/* Film satırlarını sırayla yanıp söndür (filmFlash) — yönetmen ve mekan seçiminde ortak.
+   Kısa gecikme: decadeler açılıp liste render edildikten sonra başlasın. */
+function eFlashFilms(filmIds){
+  if(!filmIds || !filmIds.length) return;
+  setTimeout(()=>{
+    filmIds.forEach((fid, i)=>{
+      const el = document.getElementById('eFilm'+fid);
+      if(!el) return;
+      el.classList.remove('flash');
+      void el.offsetWidth; // reflow
+      setTimeout(()=>el.classList.add('flash'), i * 60);
+      setTimeout(()=>el.classList.remove('flash'), i * 60 + 800);
+    });
+  }, 150);
+}
+
 function eSelectLoc(id){
   const loc = LOC_MAP[id];
   if(!loc) { console.warn(`[ui] eSelectLoc: M${id} LOC_MAP'te yok`); return; }
@@ -210,6 +226,7 @@ function eSelectLoc(id){
     const first = document.getElementById('eFilm'+loc.films[0]);
     if(first) first.scrollIntoView({block:'nearest'});
   }, 0);
+  eFlashFilms(loc.films); // yönetmen seçimindeki aynı dalga efekti
 
   // Galeri bar
   const bar = document.getElementById('eLocBar');

@@ -256,6 +256,30 @@ function eFlyToLoc(loc){
   });
 }
 
+/* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
+   Süre, zoom farkına ve mesafeye göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
+const OVERVIEW_ZOOM = 12;
+
+function eFlyToOverview(){
+  const m = maps && maps.E;
+  if(!m) return;
+  const c = m.getCenter();
+  const dx = c.lng - IST_CENTER[0], dy = c.lat - IST_CENTER[1];
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const dz = Math.abs(m.getZoom() - OVERVIEW_ZOOM);
+  const duration = Math.round(Math.min(2400, Math.max(1400, 1000 + dz * 180 + dist * 6000)));
+
+  if(window.DEBUG_FLY) console.log(`[map] eFlyToOverview z=${OVERVIEW_ZOOM} ${duration}ms`);
+  m.flyTo({
+    center: IST_CENTER,
+    zoom: OVERVIEW_ZOOM,
+    duration,
+    curve: 1.25,
+    easing: _easeInOutCubic,
+    essential: true
+  });
+}
+
 function createMap(id, theme){
   if(theme !== 'E') return;
 
@@ -409,7 +433,7 @@ function _resetAllFilters(m){
   const dirBadge = document.getElementById('eDirBadge');
   if(dirBadge) dirBadge.style.display = 'none';
   eRenderFilms(); eUpdateCounts();
-  m.flyTo({ center: IST_CENTER, zoom: 12, duration: 800 });
+  eFlyToOverview();
 }
 
 function _setupEMapEvents(m, theme){
@@ -540,8 +564,7 @@ function eFilterMapMarkers(){
         m.fitBounds(bounds, { padding:_eMapOverlayPadding(), maxZoom:15, duration:800 });
       }
     } else if(!hasFilter){
-      if (window.DEBUG_FLY) console.log('[map] flyTo (filtre yok) IST_CENTER');
-      m.flyTo({ center: IST_CENTER, zoom:12, duration:800 });
+      eFlyToOverview();
     }
   }
   _syncSelSource();

@@ -253,17 +253,7 @@ function eSearchSelect(idx){
     if(dirFilmIds.length){
       const firstEl = document.getElementById('eFilm'+dirFilmIds[0]);
       if(firstEl) setTimeout(()=>firstEl.scrollIntoView({block:'nearest'}), 100);
-      // Kısa gecikme ile flash — decadeler açıldıktan sonra
-      setTimeout(()=>{
-        dirFilmIds.forEach((fid, i)=>{
-          const el = document.getElementById('eFilm'+fid);
-          if(!el) return;
-          el.classList.remove('flash');
-          void el.offsetWidth; // reflow
-          setTimeout(()=>el.classList.add('flash'), i * 60);
-          setTimeout(()=>el.classList.remove('flash'), i * 60 + 800);
-        });
-      }, 150);
+      eFlashFilms(dirFilmIds); // decadeler açıldıktan sonra flash (ui.js)
     }
   }
 }
