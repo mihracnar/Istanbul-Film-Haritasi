@@ -256,6 +256,30 @@ function eFlyToLoc(loc){
   });
 }
 
+/* Bir filmin mekânlarına geçiş: tek mekân → eFlyToLoc, birden çok → sınırlara sığdır.
+   Süre: uzaklık ve zoom farkına göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
+function eFlyToLocs(locs){
+  const m = maps && maps.E;
+  if(!m || !locs || !locs.length) return;
+  if(locs.length === 1){ eFlyToLoc(locs[0]); return; }
+
+  const ov = _eMapOverlayPadding();
+  const bounds = new maplibregl.LngLatBounds();
+  locs.forEach(l => bounds.extend([l.lng, l.lat]));
+  const pad = locs.length <= 3 ? 120 : locs.length <= 8 ? 100 : 80;
+  const padding = { top:Math.max(pad,ov.top), bottom:Math.max(pad,ov.bottom), left:pad, right:pad };
+
+  // Hedef zoom'u ön hesapla: süre zoom farkına da bağlı
+  const cam = m.cameraForBounds(bounds, { padding, maxZoom:13 });
+  const c = m.getCenter(), bc = bounds.getCenter();
+  const dist = Math.sqrt((c.lng-bc.lng)**2 + (c.lat-bc.lat)**2);
+  const dz = cam && typeof cam.zoom === 'number' ? Math.abs(m.getZoom() - cam.zoom) : 0;
+  const duration = Math.round(Math.min(2400, Math.max(1400, 1000 + dz * 180 + dist * 6000)));
+
+  if(window.DEBUG_FLY) console.log(`[map] eFlyToLocs ${locs.length} mekan ${duration}ms`);
+  m.fitBounds(bounds, { padding, maxZoom:13, duration, curve:1.25, easing:_easeInOutCubic, essential:true });
+}
+
 /* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
    Süre, zoom farkına ve mesafeye göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
 const OVERVIEW_ZOOM = 12;
@@ -585,17 +609,7 @@ function highlightFilmOnMap(theme, filmId){
       ePinHighlight(loc.id, true);
       hlLayers[theme].push({ _restore: () => ePinHighlight(loc.id, false) });
     });
-    if(window.innerWidth > 640 && locs.length){
-      const ov = _eMapOverlayPadding();
-      if(locs.length === 1){
-        m.flyTo({ center:[locs[0].lng, locs[0].lat], zoom:14, duration:750, padding:ov });
-      } else {
-        const bounds = new maplibregl.LngLatBounds();
-        locs.forEach(l => bounds.extend([l.lng, l.lat]));
-        const pad = locs.length <= 3 ? 120 : locs.length <= 8 ? 100 : 80;
-        m.fitBounds(bounds, { padding:{ top:Math.max(pad,ov.top), bottom:Math.max(pad,ov.bottom), left:pad, right:pad }, maxZoom: 13, duration: 750 });
-      }
-    }
+    if(window.innerWidth > 640 && locs.length) eFlyToLocs(locs);
   }
 }
 
