@@ -225,15 +225,78 @@ function _eMapOverlayPadding(){
 }
 
 /* ══════════════════════════════════════════════
+   SİNEMA KATMANLARI — bant, açılış jeneriği, tane
+   Kamera uçuşu başlayınca üst/alt bant süzülür; varınca mekân (veya film)
+   adı jenerik olarak belirir, bant geri çekilir. Tane ve vinyet CSS'te sürekli.
+   Hepsi style.css `.cine-*`; prefers-reduced-motion'da bant kapalı.
+══════════════════════════════════════════════ */
+const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let _cineTok = 0, _cineBarT = 0, _cineTitleT = 0;
+
+function _cineInit(){
+  const g = document.getElementById('cineGrain');
+  if(!g || g.dataset.ready) return;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), d = x.createImageData(128, 128);
+  for(let i = 0; i < d.data.length; i += 4){
+    const v = Math.random() * 255;
+    d.data[i] = d.data[i+1] = d.data[i+2] = v;
+    d.data[i+3] = Math.random() * 140;
+  }
+  x.putImageData(d, 0, 0);
+  g.style.backgroundImage = `url(${c.toDataURL()})`;
+  g.dataset.ready = '1';
+}
+function _cineBars(on, delay){
+  const w = document.querySelector('#cE .map-wrap'); if(!w) return;
+  clearTimeout(_cineBarT);
+  if(on){ if(!_CINE_RM) w.classList.add('cine-on'); return; }
+  _cineBarT = setTimeout(() => w.classList.remove('cine-on'), delay || 0);
+}
+function _cineHideTitle(){
+  clearTimeout(_cineTitleT);
+  const t = document.getElementById('cineTitle'); if(t) t.classList.remove('on');
+}
+function _cineShowTitle(t){
+  const el = document.getElementById('cineTitle'); if(!el || !t) return;
+  document.getElementById('cineKick').textContent = t.kicker || '';
+  document.getElementById('cineMain').textContent = t.main || '';
+  el.classList.add('on');
+  clearTimeout(_cineTitleT);
+  _cineTitleT = setTimeout(_cineHideTitle, 3200);
+}
+/* Uçuşu sarmalar: run() kamera çağrısını yapar. Önceki hareketin moveend'i run() içinde
+   (stop) tetiklendiği için dinleyici run()'dan SONRA eklenir; jeton eski uçuşları eler. */
+function _cineFlight(m, run, title){
+  const tok = ++_cineTok;
+  _cineHideTitle(); _cineBars(true);
+  run();
+  let done = false;
+  const end = () => {
+    if(done || tok !== _cineTok) return;
+    done = true;
+    if(title) _cineShowTitle(title);
+    _cineBars(false, 3200);
+  };
+  m.once('moveend', end);
+  setTimeout(end, 3200);   // moveend gelmezse güvence (en uzun uçuş 2.4sn)
+}
+/* Varışta kamera yatışı: mekâna/filme göre sabit (aynı mekân hep aynı açıdan). */
+function _cinePose(key, fit){
+  let h = 0; for(const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { pitch: fit ? 32 : 52, bearing: (h % 2 ? 1 : -1) * (10 + (h % 3) * 5) };
+}
+
+/* ══════════════════════════════════════════════
    MEKÂNA ODAKLANMA — tek noktadan (pin tıklaması, liste, arama, film paneli)
    Eskiden 500ms / zoom 15 idi: sert geçiş, az yakınlık.
-   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17.
+   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş, bant ve jenerik.
 ══════════════════════════════════════════════ */
 const LOC_FOCUS_ZOOM = 17;
 
 function _easeInOutCubic(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; }
 
-function eFlyToLoc(loc){
+function eFlyToLoc(loc, opts){
   const m = maps && maps.E;
   if(!m || !loc) return;
   const target = [loc.lng, loc.lat];
@@ -243,45 +306,55 @@ function eFlyToLoc(loc){
   const dx = c.lng - loc.lng, dy = c.lat - loc.lat;
   const dist = Math.sqrt(dx*dx + dy*dy);                  // derece cinsinden kaba mesafe
   const duration = Math.round(Math.min(2200, Math.max(1200, 1200 + dist * 12000)));
+  const pose = _cinePose('M' + loc.id, false);
+  const title = (opts && opts.title) || { kicker: loc.ilce, main: loc.name };
 
-  if(window.DEBUG_FLY) console.log(`[map] eFlyToLoc M${loc.id} z=${LOC_FOCUS_ZOOM} ${duration}ms`);
-  m.flyTo({
+  if(window.DEBUG_FLY) console.log(`[map] eFlyToLoc M${loc.id} z=${LOC_FOCUS_ZOOM} ${duration}ms pitch=${pose.pitch} bearing=${pose.bearing}`);
+  _cineFlight(m, () => m.flyTo({
     center: target,
     zoom: Math.max(LOC_FOCUS_ZOOM, m.getZoom()),          // zaten daha yakınsa geri uzaklaşma
+    pitch: pose.pitch,
+    bearing: pose.bearing,
     duration,
     curve: 1.25,                                          // varsayılan 1.42: daha az "zıplama"
     easing: _easeInOutCubic,
     padding: _eMapOverlayPadding(),
     essential: true
-  });
+  }), title);
 }
 
 /* Bir filmin mekânlarına geçiş: tek mekân → eFlyToLoc, birden çok → sınırlara sığdır.
-   Süre: uzaklık ve zoom farkına göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
-function eFlyToLocs(locs){
+   Süre: uzaklık ve zoom farkına göre 1.4–2.4sn; aynı ease-in-out eğrisi.
+   opts.title: { kicker, main } — varışta jenerik. */
+function eFlyToLocs(locs, opts){
   const m = maps && maps.E;
   if(!m || !locs || !locs.length) return;
-  if(locs.length === 1){ eFlyToLoc(locs[0]); return; }
+  if(locs.length === 1){ eFlyToLoc(locs[0], opts); return; }
 
   const ov = _eMapOverlayPadding();
   const bounds = new maplibregl.LngLatBounds();
   locs.forEach(l => bounds.extend([l.lng, l.lat]));
   const pad = locs.length <= 3 ? 120 : locs.length <= 8 ? 100 : 80;
-  const padding = { top:Math.max(pad,ov.top), bottom:Math.max(pad,ov.bottom), left:pad, right:pad };
+  // Eğim sığdırma hesabında yok sayılır: alt/üst payı biraz geniş tut
+  const padding = { top:Math.max(pad,ov.top) + 30, bottom:Math.max(pad,ov.bottom) + 30, left:pad, right:pad };
+  const pose = _cinePose('F' + locs.map(l => l.id).join('-'), true);
 
   // Hedef zoom'u ön hesapla: süre zoom farkına da bağlı
-  const cam = m.cameraForBounds(bounds, { padding, maxZoom:13 });
+  const cam = m.cameraForBounds(bounds, { padding, maxZoom:13, bearing:pose.bearing });
   const c = m.getCenter(), bc = bounds.getCenter();
   const dist = Math.sqrt((c.lng-bc.lng)**2 + (c.lat-bc.lat)**2);
   const dz = cam && typeof cam.zoom === 'number' ? Math.abs(m.getZoom() - cam.zoom) : 0;
   const duration = Math.round(Math.min(2400, Math.max(1400, 1000 + dz * 180 + dist * 6000)));
 
-  if(window.DEBUG_FLY) console.log(`[map] eFlyToLocs ${locs.length} mekan ${duration}ms`);
-  m.fitBounds(bounds, { padding, maxZoom:13, duration, curve:1.25, easing:_easeInOutCubic, essential:true });
+  if(window.DEBUG_FLY) console.log(`[map] eFlyToLocs ${locs.length} mekan ${duration}ms pitch=${pose.pitch} bearing=${pose.bearing}`);
+  _cineFlight(m, () => m.fitBounds(bounds, {
+    padding, maxZoom:13, pitch:pose.pitch, bearing:pose.bearing,
+    duration, curve:1.25, easing:_easeInOutCubic, essential:true
+  }), opts && opts.title);
 }
 
 /* Genel görünüme dönüş (boşluğa tıklama / filtre sıfırlama).
-   Süre, zoom farkına ve mesafeye göre 1.4–2.4sn; aynı ease-in-out eğrisi. */
+   Süre, zoom farkına ve mesafeye göre 1.4–2.4sn; aynı ease-in-out eğrisi; eğim ve dönüş sıfırlanır. */
 const OVERVIEW_ZOOM = 12;
 
 function eFlyToOverview(){
@@ -294,18 +367,21 @@ function eFlyToOverview(){
   const duration = Math.round(Math.min(2400, Math.max(1400, 1000 + dz * 180 + dist * 6000)));
 
   if(window.DEBUG_FLY) console.log(`[map] eFlyToOverview z=${OVERVIEW_ZOOM} ${duration}ms`);
-  m.flyTo({
+  _cineFlight(m, () => m.flyTo({
     center: IST_CENTER,
     zoom: OVERVIEW_ZOOM,
+    pitch: 0,
+    bearing: 0,
     duration,
     curve: 1.25,
     easing: _easeInOutCubic,
     essential: true
-  });
+  }), null);
 }
 
 function createMap(id, theme){
   if(theme !== 'E') return;
+  _cineInit();
 
   const m = new maplibregl.Map({
     container:          id,
@@ -580,12 +656,12 @@ function eFilterMapMarkers(){
     if(hasFilter && visibleLocs.length){
       if(visibleLocs.length === 1){
         if (window.DEBUG_FLY) console.log(`[map] flyTo (filtre tek pin) M${visibleLocs[0].id}`);
-        m.flyTo({ center:[visibleLocs[0].lng, visibleLocs[0].lat], zoom:14, duration:800, padding:_eMapOverlayPadding() });
+        m.flyTo({ center:[visibleLocs[0].lng, visibleLocs[0].lat], zoom:14, pitch:0, bearing:0, duration:800, padding:_eMapOverlayPadding() });
       } else {
         if (window.DEBUG_FLY) console.log(`[map] fitBounds (filtre) ${visibleLocs.length} pin`);
         const bounds = new maplibregl.LngLatBounds();
         visibleLocs.forEach(l => bounds.extend([l.lng, l.lat]));
-        m.fitBounds(bounds, { padding:_eMapOverlayPadding(), maxZoom:15, duration:800 });
+        m.fitBounds(bounds, { padding:_eMapOverlayPadding(), maxZoom:15, pitch:0, bearing:0, duration:800 });
       }
     } else if(!hasFilter){
       eFlyToOverview();
@@ -609,7 +685,9 @@ function highlightFilmOnMap(theme, filmId){
       ePinHighlight(loc.id, true);
       hlLayers[theme].push({ _restore: () => ePinHighlight(loc.id, false) });
     });
-    if(window.innerWidth > 640 && locs.length) eFlyToLocs(locs);
+    if(window.innerWidth > 640 && locs.length){
+      eFlyToLocs(locs, { title:{ kicker: `${f.year} · ${locs.length} MEKÂN`, main: f.title } });
+    }
   }
 }
 

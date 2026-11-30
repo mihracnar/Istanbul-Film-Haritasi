@@ -1253,3 +1253,40 @@ body:has(#cE.renkli) #ibbFooter{
   #ibbFooter #copyright-legal ul li a{font-size:12px}
   #ibbFooter #istanbul-buyuksehir-belediyesi img{height:64px}
 }
+
+/* ═══════════════════════════════════════════════
+   SİNEMA KATMANLARI — kamera geçişlerinde bant ve jenerik, sürekli tane + vinyet
+   z-index:1 → harita tuvalinin üstünde, zoom düğmeleri (2) ve arama kutusunun (800) altında.
+   Hepsi pointer-events:none; haritaya tıklamayı engellemez. JS: map.js _cine*
+═══════════════════════════════════════════════ */
+.cine-grain,.cine-vig,.cine-bar,.cine-title{position:absolute;pointer-events:none;z-index:1}
+
+.cine-grain{inset:-20%;background-size:128px;opacity:.12;mix-blend-mode:multiply;animation:cineGrain .6s steps(5) infinite}
+@keyframes cineGrain{
+  0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
+  60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}
+}
+.cine-vig{inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.28) 100%)}
+
+.cine-bar{left:0;right:0;height:clamp(36px,8%,92px);background:#000;transition:transform .8s cubic-bezier(.65,0,.35,1)}
+.cine-bar.t{top:0;transform:translateY(-101%)}
+.cine-bar.b{bottom:0;transform:translateY(101%)}
+.map-wrap.cine-on .cine-bar{transform:none}
+
+.cine-title{left:calc(max(15%, 140px) + 32px);top:clamp(104px,16%,160px);max-width:calc(100% - max(15%, 140px) - max(25%, 200px) - 64px);opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease}
+.cine-title.on{opacity:1;transform:none}
+.cine-kick{font:500 11px 'DM Mono',monospace;letter-spacing:.3em;text-transform:uppercase;color:#f03010;transition:letter-spacing 1.4s ease}
+.cine-title.on .cine-kick{letter-spacing:.16em}
+.cine-main{margin-top:4px;font:600 clamp(40px,5.2vw,84px)/.92 'Teko',sans-serif;letter-spacing:.01em;color:#000;
+  text-shadow:0 0 18px rgba(255,255,255,.95),0 0 5px rgba(255,255,255,.85)}
+#cE.renkli .cine-main{color:#fff;text-shadow:0 0 18px rgba(0,0,0,.9),0 0 5px rgba(0,0,0,.8)}
+#cE.renkli .cine-vig{background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%)}
+@media (max-width:640px){
+  .cine-title{left:16px;top:clamp(70px,14%,110px);max-width:80%}
+  .cine-main{font-size:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cine-grain{animation:none}
+  .cine-bar{display:none}
+  .cine-title,.cine-kick{transition:none}
+}
