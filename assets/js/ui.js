@@ -224,8 +224,6 @@ function eSelectLoc(id){
   if(locBadge && locBadgeLbl){
     locBadgeLbl.textContent = loc.name;
     locBadge.style.display = 'flex';
-    locBadge.classList.remove('pulse'); void locBadge.offsetWidth;   // sağ panelde ad vurgusu
-    locBadge.classList.add('pulse');
   }
 
   // Film panelini mekan + aktif filtreler kesişimiyle güncelle
