@@ -254,3 +254,15 @@ function eSelectLoc(id){
   // Haritaya uç — yumuşak flyTo, zoom 17 (bkz. map.js eFlyToLoc)
   eFlyToLoc(loc);
 }
+
+/* Galeri çubuğunda (görsel paneli) fare tekerleği yatay kaydırır.
+   Çubuğun üstündeyken tekerlek haritaya geçmez; yalnızca taşan içerik varken yakalanır. */
+document.addEventListener('wheel', e => {
+  const bar = e.target.closest && e.target.closest('.loc-gallery-bar'); if(!bar) return;
+  const sc = bar.querySelector('.loc-gallery-scroll');
+  if(!sc || sc.scrollWidth <= sc.clientWidth + 1) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if(!d) return;
+  sc.scrollLeft += d * (e.deltaMode === 1 ? 16 : 1);
+  e.preventDefault();
+}, { passive:false });
