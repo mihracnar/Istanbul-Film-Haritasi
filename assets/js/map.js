@@ -107,8 +107,7 @@ function mpGoLoc(locId){
     _mPrevSheet=null; closeMedia(); eSelectLoc(locId);
     if(window.mSetTab) window.mSetTab('harita',document.getElementById('mTabHarita'));
   } else {
-    if (window.DEBUG_FLY) console.log(`[map] flyTo M${locId} z=15`);
-    maps['E']?.flyTo({center:[loc.lng,loc.lat],zoom:15,duration:500,padding:_eMapOverlayPadding()});
+    eFlyToLoc(loc);
   }
 }
 function closeMedia(){
@@ -223,6 +222,38 @@ function _eMapOverlayPadding(){
   }
 
   return { top, bottom, left:40, right:40 };
+}
+
+/* ══════════════════════════════════════════════
+   MEKÂNA ODAKLANMA — tek noktadan (pin tıklaması, liste, arama, film paneli)
+   Eskiden 500ms / zoom 15 idi: sert geçiş, az yakınlık.
+   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17.
+══════════════════════════════════════════════ */
+const LOC_FOCUS_ZOOM = 17;
+
+function _easeInOutCubic(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; }
+
+function eFlyToLoc(loc){
+  const m = maps && maps.E;
+  if(!m || !loc) return;
+  const target = [loc.lng, loc.lat];
+
+  // Uzaklığa göre süre: yakın atlama ~1.2sn, şehir geçişi ~2.2sn
+  const c = m.getCenter();
+  const dx = c.lng - loc.lng, dy = c.lat - loc.lat;
+  const dist = Math.sqrt(dx*dx + dy*dy);                  // derece cinsinden kaba mesafe
+  const duration = Math.round(Math.min(2200, Math.max(1200, 1200 + dist * 12000)));
+
+  if(window.DEBUG_FLY) console.log(`[map] eFlyToLoc M${loc.id} z=${LOC_FOCUS_ZOOM} ${duration}ms`);
+  m.flyTo({
+    center: target,
+    zoom: Math.max(LOC_FOCUS_ZOOM, m.getZoom()),          // zaten daha yakınsa geri uzaklaşma
+    duration,
+    curve: 1.25,                                          // varsayılan 1.42: daha az "zıplama"
+    easing: _easeInOutCubic,
+    padding: _eMapOverlayPadding(),
+    essential: true
+  });
 }
 
 function createMap(id, theme){
