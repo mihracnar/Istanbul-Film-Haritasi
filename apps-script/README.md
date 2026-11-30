@@ -31,6 +31,12 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
 - **Özet:** Haritada görünen/görünmeyen film ve mekan sayıları, yapılacaklar
   (türü ya da çekim yeri eksik filmler, konumsuz mekanlar, görselsiz filmler, filmi bulunamayan görseller)
   ve **Mekanlar'da karşılığı olmayan çekim yerleri** — tek tıkla mekan olarak eklenir.
+- **Filmler / Mekanlar tabloları:** Sütun başlığına tıklayarak sıralama; arama; durum süzgeçleri
+  (haritada yok, sorunlu, görselsiz…) ve çoklu seçimli süzgeçler — Filmler: yapım, tür, yönetmen, dönem,
+  çekim yeri; Mekanlar: kategori, ilçe. Aynı süzgeçte seçilenler "veya", farklı süzgeçler "ve" ile birleşir;
+  menüdeki sayılar diğer süzgeçler uygulanmış hâli gösterir. Satıra tıklayınca kayıt sayfası açılır;
+  "‹ Önceki / Sonraki ›" (Alt+← / Alt+→) süzülmüş listede gezer, "← Filmler" süzgeçleri koruyarak tabloya döner.
+- **Görseller:** Durum süzgeçlerine ek olarak film, mekan, yönetmen, tür için çoklu seçimli süzgeçler.
 - **Film sayfası:** Künye (ad, yapım, yıl, orijinal ad, yönetmen ve tür etiketleri; ilk tür haritadaki ana tür),
   açıklama, çekim yerleri (Mekanlar'la eşleşme durumu + küçük harita), görseller.
 - **Görseller:** Film sayfasından sürükle-bırak / dosya seç / bağlantı ile eklenir. Yüklenen dosya küçültülüp

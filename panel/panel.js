@@ -18,9 +18,9 @@
     tables: {},
     view: 'ozet',                 // ozet | film | mekan | gorsel
     list: {
-      film: { q: '', filter: 'all', sort: 'name', limit: CFG.PAGE_SIZE },
-      mekan: { q: '', filter: 'all', sort: 'name', limit: CFG.PAGE_SIZE },
-      gorsel: { q: '', filter: 'all', limit: CFG.PAGE_SIZE },
+      film: { q: '', filter: 'all', sort: 'title', dir: 1, facets: {}, limit: CFG.PAGE_SIZE, scrollKey: null },
+      mekan: { q: '', filter: 'all', sort: 'title', dir: 1, facets: {}, limit: CFG.PAGE_SIZE, scrollKey: null },
+      gorsel: { q: '', filter: 'all', facets: {}, limit: CFG.PAGE_SIZE },
     },
     sel: null,                    // { ent, mode: 'edit'|'create', rowObj, original, draft }
     conflict: null,
@@ -28,7 +28,7 @@
     maps: [],
     cache: null,
     gorselCol0: 'none',
-    skipped: {},                  // sayfa → yok sayılan boş satır sayısı           // Görseller A sütunu: auto (kimlik) | filmId | none
+    skipped: {},                  // sayfa → yok sayılan boş satır sayısı
   };
 
   // ================================================================ yardımcılar
@@ -341,6 +341,7 @@
     $('#btn-logout').addEventListener('click', async () => { if (await guard()) logout(); });
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.sel) saveEntity(); }
+      else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.sel) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
       else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         const s = $('#list-search'); if (s) { e.preventDefault(); s.focus(); }
       }
@@ -361,7 +362,8 @@
     const ft = T(F.sheet), mt = T(M.sheet), gt = T(G.sheet);
     const item = (v, label, n, warn) => h('button', {
       class: 'nav-item', 'aria-current': S.view === v ? 'page' : null,
-      onclick: async () => { if (S.view !== v && await guard()) go(v); },
+      // aynı bölümde detay sayfası açıksa sekmeye basmak tabloya döndürür
+      onclick: async () => { if ((S.view !== v || S.sel) && await guard()) go(v); },
     }, label, n != null ? h('span', { class: 'n' }, n) : null, warn ? h('span', { class: 'warn-n', title: 'Haritada görünmeyen' }, warn) : null);
     $('#nav').replaceChildren(
       item('ozet', 'Özet'),
@@ -382,16 +384,19 @@
     destroyMaps();
     S.view = view;
     S.sel = null; S.conflict = null;
-    if (opts && opts.filter && S.list[view]) { S.list[view].filter = opts.filter; S.list[view].q = ''; S.list[view].limit = CFG.PAGE_SIZE; }
+    closeFacet();
+    if (opts && opts.filter && S.list[view]) {
+      const L = S.list[view];
+      L.filter = opts.filter; L.q = ''; L.limit = CFG.PAGE_SIZE; L.facets = {};
+    }
     renderNav();
     if (view === 'ozet') renderOzet();
     else if (view === 'gorsel') renderGorseller();
     else {
-      renderTwoPane(view);
       const t = T(entTable(view));
       if (key && t.byKey.has(key)) openEntity(view, t.byKey.get(key));
       else if (opts && opts.create) startCreate(view, opts.prefill);
-      else renderEmptyDetail(view);
+      else renderTable(view);
     }
     setHash();
   }
@@ -451,129 +456,329 @@
     return parts.length ? h('p', { class: 'muted skipped' }, `Tabloda içeriği tamamen boş satırlar yok sayıldı (${parts.join(', ')}). Bunlar genelde formülü aşağıya kadar uzatılmış satırlardır; tablodan silinebilirler.`) : null;
   }
 
-  // ================================================================ LİSTE + DETAY
+  // ================================================================ TABLO + DETAY SAYFASI
   const ENT_LABEL = {
-    film: { one: 'film', One: 'Film', newLabel: '+ Yeni film', save: 'Filmi kaydet', del: 'Filmi sil', empty: 'Soldan bir film seçin ya da yeni film ekleyin.' },
-    mekan: { one: 'mekan', One: 'Mekan', newLabel: '+ Yeni mekan', save: 'Mekanı kaydet', del: 'Mekanı sil', empty: 'Soldan bir mekan seçin ya da yeni mekan ekleyin.' },
+    film: { one: 'film', One: 'Film', title: 'Filmler', newLabel: '+ Yeni film', save: 'Filmi kaydet', del: 'Filmi sil', search: 'Film, yönetmen, yer ara…' },
+    mekan: { one: 'mekan', One: 'Mekan', title: 'Mekanlar', newLabel: '+ Yeni mekan', save: 'Mekanı kaydet', del: 'Mekanı sil', search: 'Mekan, ilçe, kategori ara…' },
   };
   const FILTERS = {
-    film: [['all', 'Tümü'], ['hidden', 'Haritada yok'], ['issues', 'Sorunlu'], ['noimg', 'Görselsiz'], ['dup', 'Aynı adlı'], ['Yerli', 'Yerli'], ['Yabancı', 'Yabancı']],
+    film: [['all', 'Tümü'], ['hidden', 'Haritada yok'], ['issues', 'Sorunlu'], ['noimg', 'Görselsiz'], ['dup', 'Aynı adlı']],
     mekan: [['all', 'Tümü'], ['hidden', 'Haritada yok'], ['issues', 'Sorunlu'], ['nofilm', 'Filmsiz'], ['lost', 'Kayıp eser']],
-  };
-  const SORTS = {
-    film: [['name', 'Ada göre'], ['year', 'Yıla göre'], ['new', 'Son eklenen']],
-    mekan: [['name', 'Ada göre'], ['district', 'İlçeye göre'], ['new', 'Son eklenen']],
+    gorsel: [['all', 'Tümü'], ['prio', '★ Öncelikli'], ['normal', 'Normal'], ['hidden', 'Gizli'], ['orphan', 'Filmi bulunamayan'], ['noplace', 'Mekansız']],
   };
 
-  function renderTwoPane(ent) {
-    const L = S.list[ent];
-    const search = h('input', { id: 'list-search', type: 'search', placeholder: ent === 'film' ? 'Film, yönetmen, yer ara…' : 'Mekan, ilçe, kategori ara…', value: L.q,
-      oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderList(ent); } });
-    const sort = h('select', { 'aria-label': 'Sıralama', onchange: e => { L.sort = e.target.value; renderList(ent); } },
-      SORTS[ent].map(([v, l]) => h('option', { value: v, selected: L.sort === v }, l)));
-    const chips = h('div', { class: 'filters', role: 'group', 'aria-label': 'Süzgeç' }, FILTERS[ent].map(([v, l]) =>
-      h('button', { class: 'fchip', 'aria-pressed': String(L.filter === v), onclick: () => { L.filter = v; L.limit = CFG.PAGE_SIZE; renderTwoPaneFilters(ent); renderList(ent); }, dataset: { v } }, l)));
-    $('#main').replaceChildren(h('div', { class: 'two' },
-      h('aside', { class: 'list-pane' },
-        h('div', { class: 'list-head' },
-          h('h2', null, ent === 'film' ? 'Filmler' : 'Mekanlar'),
-          h('button', { class: 'btn primary', id: 'btn-new', onclick: async () => { if (await guard()) startCreate(ent); } }, ENT_LABEL[ent].newLabel)),
-        h('div', { class: 'list-tools' }, search, sort),
-        chips,
-        h('div', { class: 'list-count muted', id: 'list-count' }),
-        h('ol', { class: 'list', id: 'list' })),
-      h('section', { class: 'detail', id: 'detail' })));
-    renderList(ent);
+  const filmOfImage = g => (X().filmByTitle.get(collapse(g[G.film])) || [])[0];
+  const decadeOf = y => { const n = parseInt(y, 10); return n ? `${Math.floor(n / 10) * 10}'ler` : '(yıl yok)'; };
+  const matchedPlaces = r => splitList(r[F.places]).map(p => { const m = placeMatch(p); return m ? collapse(m[0][M.name]) : null; }).filter(Boolean);
+
+  /** Çoklu seçimli süzgeçler: vals(satır) → o satırın değerleri; aynı süzgeçte VEYA, süzgeçler arası VE */
+  const FACETS = {
+    film: [
+      { k: 'origin', label: 'Yapım', vals: r => [collapse(r[F.origin]) || '(boş)'] },
+      { k: 'genre', label: 'Tür', vals: r => { const a = splitList(r[F.genre]); return a.length ? a : ['(boş)']; } },
+      { k: 'director', label: 'Yönetmen', vals: r => { const a = splitList(r[F.director]); return a.length ? a : ['(boş)']; } },
+      { k: 'decade', label: 'Dönem', vals: r => [decadeOf(r[F.year])], byName: true },
+      { k: 'place', label: 'Çekim yeri', vals: r => matchedPlaces(r) },
+    ],
+    mekan: [
+      { k: 'category', label: 'Kategori', vals: r => [collapse(r[M.category]) || '(boş)'] },
+      { k: 'district', label: 'İlçe', vals: r => [collapse(r[M.district]) || '(boş)'] },
+    ],
+    gorsel: [
+      { k: 'film', label: 'Film', vals: g => [collapse(g[G.film]) || '(boş)'] },
+      { k: 'place', label: 'Mekan', vals: g => [collapse(g[G.place]) || '(mekan yok)'] },
+      { k: 'director', label: 'Yönetmen', vals: g => { const f = filmOfImage(g); return f ? splitList(f[F.director]) : []; } },
+      { k: 'genre', label: 'Tür', vals: g => { const f = filmOfImage(g); return f ? splitList(f[F.genre]) : []; } },
+    ],
+  };
+
+  const imgCounts = r => {
+    const imgs = imagesOfFilm(r);
+    const hid = imgs.filter(g => collapse(g[G.status]) === 'x').length;
+    return { vis: imgs.length - hid, hid, prio: imgs.filter(g => collapse(g[G.status]) === '1').length };
+  };
+  const idNum = r => { const m = ID_RE.exec(collapse(r[0])); return m ? +m[2] : 1e9 + r.__row; };
+  function statusCell(ent, r) {
+    const iss = issuesOf(ent, r);
+    const hide = iss.filter(i => i.hide);
+    if (hide.length) return h('span', { class: 'pill bad', title: iss.map(i => i.text).join('\n') }, 'Haritada yok');
+    if (iss.length) return h('span', { class: 'pill warn', title: iss.map(i => i.text).join('\n') }, iss.length === 1 ? 'Uyarı' : `${iss.length} uyarı`);
+    return h('span', { class: 'pill ok' }, 'Haritada');
+  }
+  const statusRankOf = (ent, r) => { const iss = issuesOf(ent, r); return iss.some(i => i.hide) ? 0 : iss.length ? 1 : 2; };
+
+  /** Tablo sütunları: sort(r) → sıralama değeri, cell(r) → hücre içeriği */
+  const COLUMNS = {
+    film: [
+      { k: 'thumb', label: '', cls: 'c-thumb', cell: r => {
+        const cov = coverOf(r);
+        return h('span', { class: 'thumb' }, cov
+          ? h('img', { src: thumbUrl(cov[G.url], 120), alt: '', loading: 'lazy', onerror: e => { e.target.replaceWith(h('span', { class: 'ph' }, '?')); } })
+          : h('span', { class: 'ph' }, (collapse(r[F.title])[0] || '—').toLocaleUpperCase('tr')));
+      } },
+      { k: 'no', label: 'No', cls: 'c-no', sort: idNum, cell: r => collapse(r[F.id]) || h('span', { class: 'bad-t' }, 'yok') },
+      { k: 'title', label: 'Film', sort: r => collapse(r[F.title]), cell: r => [
+        h('div', { class: 'c-main' }, collapse(r[F.title]) || '(adsız film)'),
+        collapse(r[F.origTitle]) && collapse(r[F.origTitle]) !== collapse(r[F.title]) ? h('div', { class: 'c-sub' }, r[F.origTitle]) : null] },
+      { k: 'year', label: 'Yıl', cls: 'c-num', sort: r => parseInt(r[F.year], 10) || 9999, cell: r => r[F.year] },
+      { k: 'origin', label: 'Yapım', sort: r => collapse(r[F.origin]), cell: r => r[F.origin] },
+      { k: 'director', label: 'Yönetmen', sort: r => collapse(r[F.director]) || '￿', cell: r => splitList(r[F.director]).join(', ') },
+      { k: 'genre', label: 'Tür', sort: r => splitList(r[F.genre])[0] || '￿', cell: r => {
+        const a = splitList(r[F.genre]);
+        return a.length ? [h('b', null, a[0]), a.length > 1 ? ', ' + a.slice(1).join(', ') : ''] : h('span', { class: 'bad-t' }, 'boş');
+      } },
+      { k: 'places', label: 'Çekim yeri', cls: 'c-num', sort: r => matchedPlaces(r).length, cell: r => {
+        const all = splitList(r[F.places]).filter(p => norm(p).length >= CFG.PLACE_MIN_LEN), m = matchedPlaces(r).length;
+        return h('span', { class: m < all.length ? 'warn-t' : '', title: all.join(', ') }, all.length ? `${m} / ${all.length}` : '—');
+      } },
+      { k: 'imgs', label: 'Görsel', cls: 'c-num', sort: r => imgCounts(r).vis, cell: r => {
+        const c = imgCounts(r);
+        return c.vis || c.hid ? [String(c.vis), c.prio ? h('span', { class: 'c-sub' }, ` ★${c.prio}`) : null, c.hid ? h('span', { class: 'c-sub' }, ` +${c.hid} gizli`) : null] : h('span', { class: 'muted' }, '—');
+      } },
+      { k: 'status', label: 'Durum', sort: r => statusRankOf('film', r), cell: r => statusCell('film', r) },
+    ],
+    mekan: [
+      { k: 'no', label: 'No', cls: 'c-no', sort: idNum, cell: r => collapse(r[M.id]) || h('span', { class: 'bad-t' }, 'yok') },
+      { k: 'title', label: 'Mekan', sort: r => collapse(r[M.name]), cell: r => h('div', { class: 'c-main' }, collapse(r[M.name]) || '(adsız mekan)') },
+      { k: 'category', label: 'Kategori', sort: r => collapse(r[M.category]) || '￿', cell: r => collapse(r[M.category]) || h('span', { class: 'bad-t' }, 'boş') },
+      { k: 'district', label: 'İlçe', sort: r => collapse(r[M.district]) || '￿', cell: r => r[M.district] },
+      { k: 'coord', label: 'Konum', sort: r => (coordsOf(r[M.coord]) ? 1 : 0), cell: r => {
+        const c = coordsOf(r[M.coord]);
+        return !c ? h('span', { class: 'bad-t' }, 'yok') : inIstanbul(c) ? h('span', { class: 'ok-t', title: r[M.coord] }, '✓') : h('span', { class: 'warn-t', title: r[M.coord] }, 'dışarıda');
+      } },
+      { k: 'films', label: 'Film', cls: 'c-num', sort: r => filmsOfPlace(r).length, cell: r => filmsOfPlace(r).length || h('span', { class: 'muted' }, '0') },
+      { k: 'imgs', label: 'Görsel', cls: 'c-num', sort: r => imagesOfPlace(r).length, cell: r => imagesOfPlace(r).length || h('span', { class: 'muted' }, '0') },
+      { k: 'lost', label: 'Kayıp eser', sort: r => (collapse(r[M.lost]) === '1' ? 0 : 1), cell: r => (collapse(r[M.lost]) === '1' ? 'Kayıp eser' : '') },
+      { k: 'status', label: 'Durum', sort: r => statusRankOf('mekan', r), cell: r => statusCell('mekan', r) },
+    ],
+  };
+
+  // ---------------------------------------------------------------- süzme
+  function statusFilter(ent, f, r) {
+    if (f === 'all') return true;
+    if (ent === 'gorsel') {
+      const st = collapse(r[G.status]);
+      return { prio: st === '1', normal: st === '', hidden: st === 'x', orphan: !filmOfImage(r), noplace: !collapse(r[G.place]) }[f];
+    }
+    if (f === 'hidden') return isHidden(ent, r);
+    if (f === 'issues') return issuesOf(ent, r).length > 0;
+    if (f === 'noimg') return !imagesOfFilm(r).some(g => collapse(g[G.status]) !== 'x');
+    if (f === 'dup') return (X().filmByTitle.get(collapse(r[F.title])) || []).length > 1;
+    if (f === 'nofilm') return !filmsOfPlace(r).length;
+    if (f === 'lost') return collapse(r[M.lost]) === '1';
+    return true;
   }
 
-  function renderTwoPaneFilters(ent) {
-    $$('.filters .fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.list[ent].filter)));
+  function searchText(ent, r) {
+    if (ent === 'gorsel') { const f = filmOfImage(r); return fold([r[G.film], r[G.place], f ? f[F.director] : ''].join(' ')); }
+    return fold(r.join(' '));
+  }
+
+  /** skip: bu süzgeç hariç (süzgeç sayıları için) */
+  function filteredRows(ent, skip) {
+    const L = S.list[ent];
+    const t = T(entTable(ent));
+    const q = fold(L.q).trim();
+    const active = FACETS[ent].filter(f => f.k !== skip && L.facets[f.k] && L.facets[f.k].size);
+    return t.rows.filter(r => (!q || searchText(ent, r).includes(q))
+      && statusFilter(ent, L.filter, r)
+      && active.every(f => f.vals(r).some(v => L.facets[f.k].has(v))));
   }
 
   function listRows(ent) {
     const L = S.list[ent];
-    const t = T(entTable(ent));
-    let rows = t.rows;
-    const q = fold(L.q).trim();
-    if (q) rows = rows.filter(r => fold(r.join(' ')).includes(q));
-    const f = L.filter;
-    if (f === 'hidden') rows = rows.filter(r => isHidden(ent, r));
-    else if (f === 'issues') rows = rows.filter(r => issuesOf(ent, r).length);
-    else if (f === 'noimg') rows = rows.filter(r => !imagesOfFilm(r).some(g => collapse(g[G.status]) !== 'x'));
-    else if (f === 'dup') rows = rows.filter(r => (X().filmByTitle.get(collapse(r[F.title])) || []).length > 1);
-    else if (f === 'Yerli' || f === 'Yabancı') rows = rows.filter(r => collapse(r[F.origin]) === f);
-    else if (f === 'nofilm') rows = rows.filter(r => !filmsOfPlace(r).length);
-    else if (f === 'lost') rows = rows.filter(r => collapse(r[M.lost]) === '1');
-    const nameCol = ent === 'film' ? F.title : M.name;
-    const idNum = r => { const m = ID_RE.exec(collapse(r[0])); return m ? +m[2] : r.__row; };
-    const by = {
-      name: (a, b) => trSort(a[nameCol], b[nameCol]),
-      year: (a, b) => (parseInt(a[F.year], 10) || 9999) - (parseInt(b[F.year], 10) || 9999) || trSort(a[nameCol], b[nameCol]),
-      district: (a, b) => trSort(a[M.district] || 'zzz', b[M.district] || 'zzz') || trSort(a[nameCol], b[nameCol]),
-      new: (a, b) => idNum(b) - idNum(a),
-    }[L.sort] || ((a, b) => trSort(a[nameCol], b[nameCol]));
-    return rows.slice().sort(by);
+    const rows = filteredRows(ent);
+    if (ent === 'gorsel') return rows.slice().sort((a, b) => trSort(a[G.film], b[G.film]) || statusRank(a[G.status]) - statusRank(b[G.status]));
+    const col = COLUMNS[ent].find(c => c.k === L.sort && c.sort) || COLUMNS[ent].find(c => c.k === 'title');
+    const name = r => collapse(r[ent === 'film' ? F.title : M.name]);
+    const cmp = (a, b) => {
+      const x = col.sort(a), y = col.sort(b);
+      const d = typeof x === 'number' && typeof y === 'number' ? x - y : trSort(x, y);
+      return d * L.dir || trSort(name(a), name(b));
+    };
+    return rows.slice().sort(cmp);
   }
 
-  function renderList(ent) {
+  // ---------------------------------------------------------------- süzgeç çubuğu (çoklu seçim)
+  function facetBar(ent, onChange) {
     const L = S.list[ent];
-    const list = $('#list'); if (!list) return;
+    const bar = h('div', { class: 'facets', id: 'facets' });
+    function paint() {
+      const chips = [];
+      FACETS[ent].forEach(f => (L.facets[f.k] ? [...L.facets[f.k]] : []).forEach(v => chips.push(h('span', { class: 'achip' },
+        h('span', { class: 'muted' }, f.label + ': '), v,
+        h('button', { type: 'button', title: 'Kaldır', onclick: () => { L.facets[f.k].delete(v); changed(); } }, '×')))));
+      bar.replaceChildren(
+        ...FACETS[ent].map(f => {
+          const n = L.facets[f.k] ? L.facets[f.k].size : 0;
+          return h('button', { type: 'button', class: 'facet-btn' + (n ? ' on' : ''), 'aria-haspopup': 'true', dataset: { k: f.k },
+            onclick: e => openFacet(ent, f, e.currentTarget, changed) }, f.label, n ? h('span', { class: 'facet-n' }, n) : null, h('span', { class: 'caret' }, '▾'));
+        }),
+        chips.length ? h('span', { class: 'achips' }, chips, h('button', { type: 'button', class: 'linkbtn', onclick: () => { FACETS[ent].forEach(f => L.facets[f.k] && L.facets[f.k].clear()); changed(); } }, 'Süzgeçleri temizle')) : null);
+    }
+    function changed() { L.limit = CFG.PAGE_SIZE; paint(); onChange(); }
+    paint();
+    bar._paint = paint;
+    return bar;
+  }
+
+  let openPop = null;
+  function closeFacet() { if (openPop) { openPop.remove(); openPop = null; document.removeEventListener('mousedown', outsideFacet, true); } }
+  function outsideFacet(e) { if (openPop && !openPop.contains(e.target) && !e.target.closest('.facet-btn')) closeFacet(); }
+
+  function openFacet(ent, f, btn, changed) {
+    const wasSame = openPop && openPop.dataset.k === f.k;
+    closeFacet();
+    if (wasSame) return;
+    const L = S.list[ent];
+    if (!L.facets[f.k]) L.facets[f.k] = new Set();
+    const sel = L.facets[f.k];
+    // sayılar: bu süzgeç dışındaki tüm süzgeçler uygulanmış satırlardan
+    const counts = new Map();
+    filteredRows(ent, f.k).forEach(r => new Set(f.vals(r)).forEach(v => counts.set(v, (counts.get(v) || 0) + 1)));
+    sel.forEach(v => { if (!counts.has(v)) counts.set(v, 0); });
+    const all = [...counts.entries()].sort((a, b) => (f.byName ? trSort(a[0], b[0]) : (b[1] - a[1] || trSort(a[0], b[0]))));
+    const search = h('input', { type: 'search', placeholder: `${f.label} ara…`, oninput: () => list() });
+    const ul = h('ul', { class: 'facet-list' });
+    function list() {
+      const q = fold(search.value).trim();
+      const rows = all.filter(([v]) => !q || fold(v).includes(q));
+      const shown = rows.slice(0, 300);
+      ul.replaceChildren(...shown.map(([v, n]) => h('li', null, h('label', null,
+        h('input', { type: 'checkbox', checked: sel.has(v), onchange: e => { e.target.checked ? sel.add(v) : sel.delete(v); changed(); } }),
+        h('span', { class: 'fv' }, v), h('span', { class: 'fn' }, n)))),
+      ...(rows.length > shown.length ? [h('li', { class: 'muted' }, `… ${rows.length - shown.length} değer daha; aramayı daraltın`)] : []),
+      ...(rows.length ? [] : [h('li', { class: 'muted' }, 'Sonuç yok')]));
+    }
+    list();
+    const pop = h('div', { class: 'facet-pop', dataset: { k: f.k }, role: 'dialog', 'aria-label': f.label + ' süzgeci',
+      onkeydown: e => { if (e.key === 'Escape') closeFacet(); } },
+    search, ul,
+    h('div', { class: 'facet-foot' },
+      h('button', { type: 'button', class: 'linkbtn', onclick: () => { sel.clear(); list(); changed(); } }, 'Temizle'),
+      h('button', { type: 'button', class: 'btn', onclick: closeFacet }, 'Tamam')));
+    document.body.append(pop);
+    const b = btn.getBoundingClientRect();
+    pop.style.left = Math.min(b.left, window.innerWidth - 340) + 'px';
+    pop.style.top = (b.bottom + 4) + 'px';
+    openPop = pop;
+    document.addEventListener('mousedown', outsideFacet, true);
+    search.focus();
+  }
+
+  function statusChips(ent, onChange) {
+    const L = S.list[ent];
+    return h('div', { class: 'filters', role: 'group', 'aria-label': 'Durum' }, FILTERS[ent].map(([v, l]) => h('button', {
+      class: 'fchip', dataset: { v }, 'aria-pressed': String(L.filter === v),
+      onclick: e => { L.filter = v; L.limit = CFG.PAGE_SIZE; $$('.fchip', e.currentTarget.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); onChange(); },
+    }, l)));
+  }
+
+  // ---------------------------------------------------------------- tablo sayfası
+  function renderTable(ent) {
+    closeFacet();
+    const L = S.list[ent];
+    const search = h('input', { id: 'list-search', type: 'search', placeholder: ENT_LABEL[ent].search, value: L.q,
+      oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderList(ent); } });
+    const head = h('tr', null, COLUMNS[ent].map(c => h('th', {
+      class: (c.cls || '') + (c.sort ? ' sortable' : '') + (L.sort === c.k ? ' sorted' : ''), scope: 'col',
+      'aria-sort': L.sort === c.k ? (L.dir > 0 ? 'ascending' : 'descending') : null,
+      onclick: c.sort ? () => { if (L.sort === c.k) L.dir = -L.dir; else { L.sort = c.k; L.dir = c.k === 'no' ? -1 : 1; } renderTable(ent); } : null,
+    }, c.label, L.sort === c.k ? h('span', { class: 'arr' }, L.dir > 0 ? ' ↑' : ' ↓') : null)));
+    $('#main').replaceChildren(h('div', { class: 'tview' },
+      h('div', { class: 'tview-head' },
+        h('h2', null, ENT_LABEL[ent].title),
+        search,
+        h('span', { class: 'list-count muted', id: 'list-count' }),
+        h('button', { class: 'btn primary', id: 'btn-new', onclick: async () => { if (await guard()) startCreate(ent); } }, ENT_LABEL[ent].newLabel)),
+      h('div', { class: 'tview-filters' }, statusChips(ent, () => renderList(ent)), facetBar(ent, () => renderList(ent))),
+      h('div', { class: 'tbl-wrap', id: 'tbl-wrap' },
+        h('table', { class: 'dt' }, h('thead', null, head), h('tbody', { id: 'tbl-body', dataset: { ent } }))),
+    ));
+    renderList(ent);
+    if (L.scrollKey) {
+      const tr = $(`#tbl-body tr[data-key="${CSS.escape(L.scrollKey)}"]`);
+      if (tr) { tr.scrollIntoView({ block: 'center' }); tr.classList.add('last'); }
+    }
+  }
+
+  /** Tablo gövdesini (ya da görsel ızgarasını) yeniden çizer; tablo ekranda değilse bir şey yapmaz */
+  function renderList(ent) {
+    if (ent === 'gorsel') { renderGrid(); return; }
+    const body = $('#tbl-body');
+    if (!body || body.dataset.ent !== ent) return;
+    const L = S.list[ent];
     const t = T(entTable(ent));
     const rows = listRows(ent);
     const shown = rows.slice(0, L.limit);
-    const selKey = S.sel && S.sel.mode === 'edit' ? keyOf(t, S.sel.rowObj) : null;
-    list.replaceChildren(...shown.map(r => {
+    body.replaceChildren(...shown.map(r => {
       const k = keyOf(t, r);
-      const iss = issuesOf(ent, r);
-      const hidden = iss.some(i => i.hide);
-      let thumb, title, sub;
-      if (ent === 'film') {
-        const cov = coverOf(r);
-        thumb = cov ? h('img', { src: thumbUrl(cov[G.url], 120), alt: '', loading: 'lazy', onerror: e => { e.target.replaceWith(h('span', { class: 'ph' }, '?')); } })
-          : h('span', { class: 'ph' }, (collapse(r[F.title])[0] || '—').toLocaleUpperCase('tr'));
-        title = r[F.title] || '(adsız film)';
-        sub = [r[F.year], splitList(r[F.director]).join(', ')].filter(Boolean).join(' · ');
-      } else {
-        thumb = h('span', { class: 'ph pin-ph' + (coordsOf(r[M.coord]) ? '' : ' off') }, '●');
-        title = r[M.name] || '(adsız mekan)';
-        sub = [r[M.category], r[M.district], `${filmsOfPlace(r).length} film`].filter(Boolean).join(' · ');
-      }
-      return h('li', {
-        dataset: { key: k }, 'aria-selected': String(k === selKey),
-        onclick: async () => { if (k !== selKey && await guard()) openEntity(ent, r); },
-      }, h('span', { class: 'thumb' }, thumb),
-      h('span', { class: 'li-main' }, h('span', { class: 'li-title' }, title), h('span', { class: 'li-sub' }, sub)),
-      iss.length ? h('span', { class: 'dot' + (hidden ? ' hide' : ''), title: iss.map(i => i.text).join('\n') }) : h('span'));
-    }), ...(rows.length > shown.length ? [h('li', { class: 'more', onclick: () => { L.limit += CFG.PAGE_SIZE; renderList(ent); } }, `+ ${rows.length - shown.length} kayıt daha`)] : []));
-    $('#list-count').textContent = rows.length === t.rows.length ? plural(rows.length, ENT_LABEL[ent].one) : `${rows.length} / ${t.rows.length} ${ENT_LABEL[ent].one}`;
+      return h('tr', { dataset: { key: k }, tabindex: '0',
+        onclick: async () => { if (await guard()) { L.scrollKey = k; openEntity(ent, r); } },
+        onkeydown: e => { if (e.key === 'Enter') e.currentTarget.click(); },
+      }, COLUMNS[ent].map(c => h('td', { class: c.cls || null }, c.cell(r))));
+    }), ...(rows.length > shown.length ? [h('tr', { class: 'more' }, h('td', { colspan: COLUMNS[ent].length },
+      h('button', { class: 'btn', onclick: () => { L.limit += CFG.PAGE_SIZE * 2; renderList(ent); } }, `+ ${rows.length - shown.length} kayıt daha göster`)))] : []),
+    ...(rows.length ? [] : [h('tr', { class: 'none' }, h('td', { colspan: COLUMNS[ent].length }, 'Bu süzgeçlerle eşleşen kayıt yok.'))]));
+    const c = $('#list-count');
+    if (c) c.textContent = rows.length === t.rows.length ? plural(rows.length, ENT_LABEL[ent].one) : `${rows.length} / ${t.rows.length} ${ENT_LABEL[ent].one}`;
+    const fb = $('#facets'); if (fb && fb._paint && !openPop) fb._paint();
   }
 
-  function markListSelection() {
-    const ent = S.view;
-    if (!S.list[ent] || !$('#list')) return;
-    const t = T(entTable(ent));
-    const selKey = S.sel && S.sel.mode === 'edit' ? keyOf(t, S.sel.rowObj) : null;
-    $$('#list li[data-key]').forEach(li => li.setAttribute('aria-selected', String(li.dataset.key === selKey)));
+  function markListSelection() { /* tablo görünümünde seçim detay sayfasında gösterilir */ }
+
+  /** Tabloya dön (oluşturma iptali, silme sonrası) */
+  function renderEmptyDetail(ent) { S.sel = null; destroyMaps(); renderTable(ent); setHash(); }
+
+  // ---------------------------------------------------------------- detay sayfası iskeleti
+  function ensureDetailShell(ent) {
+    closeFacet();
+    if ($('#detail') && $('#detail').dataset.ent === ent) return;
+    const back = async () => { if (await guard()) { S.sel = null; destroyMaps(); renderTable(ent); setHash(); } };
+    $('#main').replaceChildren(h('div', { class: 'dpage' },
+      h('div', { class: 'crumbs' },
+        h('button', { class: 'btn ghost back', onclick: back }, '← ' + ENT_LABEL[ent].title),
+        h('span', { class: 'muted', id: 'crumb-pos' }),
+        h('span', { class: 'crumb-nav' },
+          h('button', { class: 'btn ghost', id: 'btn-prev', title: 'Önceki kayıt (Alt+←)', onclick: () => step(-1) }, '‹ Önceki'),
+          h('button', { class: 'btn ghost', id: 'btn-next', title: 'Sonraki kayıt (Alt+→)', onclick: () => step(1) }, 'Sonraki ›'))),
+      h('section', { class: 'detail', id: 'detail', dataset: { ent } })));
   }
 
-  function renderEmptyDetail(ent) {
-    $('#detail').replaceChildren(h('div', { class: 'empty' }, ENT_LABEL[ent].empty));
+  /** Tablodaki (süzülmüş, sıralı) sırada önceki/sonraki kayda geç */
+  async function step(d) {
+    if (!S.sel || S.sel.mode !== 'edit') return;
+    const ent = S.sel.ent;
+    const rows = listRows(ent);
+    const i = rows.indexOf(S.sel.rowObj);
+    const next = rows[i + d];
+    if (next && await guard()) { S.list[ent].scrollKey = keyOf(T(entTable(ent)), next); openEntity(ent, next); }
+  }
+
+  function updateCrumbs() {
+    const pos = $('#crumb-pos'); if (!pos || !S.sel) return;
+    if (S.sel.mode !== 'edit') { pos.textContent = 'Yeni kayıt'; $('#btn-prev').disabled = $('#btn-next').disabled = true; return; }
+    const rows = listRows(S.sel.ent);
+    const i = rows.indexOf(S.sel.rowObj);
+    pos.textContent = i >= 0 ? `${i + 1} / ${rows.length}${rows.length !== T(entTable(S.sel.ent)).rows.length ? ' (süzülmüş liste)' : ''}` : 'süzgeç dışında';
+    $('#btn-prev').disabled = i <= 0;
+    $('#btn-next').disabled = i < 0 || i >= rows.length - 1;
   }
 
   // ================================================================ kayıt açma / oluşturma
   function openEntity(ent, r) {
     destroyMaps();
+    ensureDetailShell(ent);
     S.sel = { ent, mode: 'edit', rowObj: r, original: r.slice(), draft: r.slice() };
     S.conflict = null;
     renderDetail();
-    markListSelection();
+    updateCrumbs();
     setHash();
-    const li = $(`#list li[data-key="${CSS.escape(keyOf(T(entTable(ent)), r))}"]`);
-    if (li) li.scrollIntoView({ block: 'nearest' });
   }
 
   function startCreate(ent, prefill) {
     destroyMaps();
+    ensureDetailShell(ent);
     const t = T(entTable(ent));
     const blank = t.headers.map(() => '');
     S.sel = { ent, mode: 'create', rowObj: null, original: blank.slice(), draft: blank.slice() };
@@ -582,7 +787,7 @@
     S.sel.original = S.sel.draft.slice(); // varsayılanlar "değişiklik" sayılmaz
     S.conflict = null;
     renderDetail();
-    markListSelection();
+    updateCrumbs();
     setHash();
     const first = $('#detail input[type=text]');
     if (first) first.focus();
@@ -1213,18 +1418,16 @@
   }
 
   // ---------------------------------------------------------------- Görseller bölümü
-  const GFILTERS = [['all', 'Tümü'], ['prio', '★ Öncelikli'], ['normal', 'Normal'], ['hidden', 'Gizli'], ['orphan', 'Filmi bulunamayan'], ['noplace', 'Mekansız']];
-
   function renderGorseller() {
+    closeFacet();
     const L = S.list.gorsel;
     $('#main').replaceChildren(h('div', { class: 'gview' },
-      h('div', { class: 'gview-head' },
+      h('div', { class: 'tview-head' },
         h('h2', null, 'Görseller'),
-        h('input', { id: 'list-search', type: 'search', placeholder: 'Film ya da mekan ara…', value: L.q, oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderGrid(); } }),
+        h('input', { id: 'list-search', type: 'search', placeholder: 'Film, mekan ya da yönetmen ara…', value: L.q, oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderGrid(); } }),
+        h('span', { class: 'list-count muted', id: 'list-count' }),
         h('button', { class: 'btn primary', id: 'btn-new', onclick: addImagesForFilm }, '+ Görsel ekle')),
-      h('div', { class: 'filters' }, GFILTERS.map(([v, l]) => h('button', { class: 'fchip', dataset: { v }, 'aria-pressed': String(L.filter === v),
-        onclick: () => { L.filter = v; L.limit = CFG.PAGE_SIZE; $$('.gview .fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); renderGrid(); } }, l))),
-      h('div', { class: 'list-count muted', id: 'list-count' }),
+      h('div', { class: 'tview-filters' }, statusChips('gorsel', renderGrid), facetBar('gorsel', renderGrid)),
       h('div', { class: 'gallery big', id: 'g-grid' })));
     renderGrid();
   }
@@ -1233,19 +1436,13 @@
     const grid = $('#g-grid'); if (!grid) return;
     const L = S.list.gorsel;
     const t = T(G.sheet);
-    let rows = t.rows;
-    const q = fold(L.q).trim();
-    if (q) rows = rows.filter(r => fold(r[G.film] + ' ' + r[G.place]).includes(q));
-    const st = r => collapse(r[G.status]);
-    rows = rows.filter(r => ({
-      all: true, prio: st(r) === '1', normal: st(r) === '', hidden: st(r) === 'x',
-      orphan: !X().filmByTitle.get(collapse(r[G.film])), noplace: !collapse(r[G.place]),
-    }[L.filter]));
-    rows = rows.slice().sort((a, b) => trSort(a[G.film], b[G.film]) || statusRank(a[G.status]) - statusRank(b[G.status]));
+    const rows = listRows('gorsel');
     const shown = rows.slice(0, L.limit);
     grid.replaceChildren(...shown.map(g => imageCard(g, { showFilm: true })),
-      ...(rows.length > shown.length ? [h('button', { class: 'btn more-btn', onclick: () => { L.limit += CFG.PAGE_SIZE; renderGrid(); } }, `+ ${rows.length - shown.length} görsel daha`)] : []));
+      ...(rows.length > shown.length ? [h('button', { class: 'btn more-btn', onclick: () => { L.limit += CFG.PAGE_SIZE; renderGrid(); } }, `+ ${rows.length - shown.length} görsel daha`)] : []),
+      ...(rows.length ? [] : [h('p', { class: 'muted' }, 'Bu süzgeçlerle eşleşen görsel yok.')]));
     $('#list-count').textContent = rows.length === t.rows.length ? `${rows.length} görsel` : `${rows.length} / ${t.rows.length} görsel`;
+    const fb = $('#facets'); if (fb && fb._paint && !openPop) fb._paint();
   }
 
   /** Görseller bölümünden ekleme: önce film seç, sonra yükle */
