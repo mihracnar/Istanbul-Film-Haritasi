@@ -271,10 +271,10 @@ function _eMapOverlayPadding(){
 }
 
 /* ══════════════════════════════════════════════
-   SİNEMA KATMANLARI — bant, tane, vinyet, spot ışığı, sığ alan derinliği, vizör
-   Kamera uçuşu başlayınca üst/alt bant süzülür, varınca geri çekilir.
+   SİNEMA KATMANLARI — tane, vinyet, spot ışığı, sığ alan derinliği, odak karesi
+   (Üst/alt siyah bantlar bazı bilgisayarlarda rahatsız ettiği için kaldırıldı.)
    Tane ve vinyet CSS'te sürekli. Hepsi style.css `.cine-*`;
-   prefers-reduced-motion'da bant kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
+   prefers-reduced-motion'da animasyonlar kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
    mekân adı sağ panelde ve sol listede vurgulanıyor — ui.js eSelectLoc.)
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -298,8 +298,8 @@ function _cineInit(){
 function _cineBars(on, delay){
   const w = document.querySelector('#cE .map-wrap'); if(!w) return;
   clearTimeout(_cineBarT);
-  if(on){ w.classList.add('vf-on'); if(!_CINE_RM) w.classList.add('cine-on'); return; }   // vizör hareketsiz de gösterilir; bant yalnızca hareket azaltılmamışsa
-  _cineBarT = setTimeout(() => w.classList.remove('cine-on', 'vf-on'), delay || 0);
+  if(on){ w.classList.add('vf-on'); return; }   // odak karesi kabı (siyah bantlar kaldırıldı)
+  _cineBarT = setTimeout(() => w.classList.remove('vf-on'), delay || 0);
 }
 /* ── Spot ışığı: seçilen mekân(lar) dışı kararır; delikler pinleri izler ── */
 function _spotDraw(){
@@ -387,7 +387,7 @@ function _cinePose(key, fit){
 /* ══════════════════════════════════════════════
    MEKÂNA ODAKLANMA — tek noktadan (pin tıklaması, liste, arama, film paneli)
    Eskiden 500ms / zoom 15 idi: sert geçiş, az yakınlık.
-   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş, bant.
+   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş.
 ══════════════════════════════════════════════ */
 const LOC_FOCUS_ZOOM = 17;
 
