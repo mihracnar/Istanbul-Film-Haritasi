@@ -1259,11 +1259,11 @@ body:has(#cE.renkli) #ibbFooter{
 }
 
 /* ═══════════════════════════════════════════════
-   SİNEMA KATMANLARI — kamera geçişlerinde bant, sürekli tane + vinyet
+   SİNEMA KATMANLARI — spot ışığı, sığ alan derinliği, odak karesi, sürekli tane + vinyet
    z-index:1 → harita tuvalinin üstünde, zoom düğmeleri (2) ve arama kutusunun (800) altında.
    Hepsi pointer-events:none; haritaya tıklamayı engellemez. JS: map.js _cine*
 ═══════════════════════════════════════════════ */
-.cine-grain,.cine-vig,.cine-bar,.cine-spot,.cine-dof,.cine-vf{position:absolute;pointer-events:none;z-index:1}
+.cine-grain,.cine-vig,.cine-spot,.cine-dof,.cine-vf{position:absolute;pointer-events:none;z-index:1}
 
 .cine-grain{inset:-20%;background-size:128px;opacity:.12;mix-blend-mode:multiply;animation:cineGrain .6s steps(5) infinite}
 @keyframes cineGrain{
@@ -1271,11 +1271,6 @@ body:has(#cE.renkli) #ibbFooter{
   60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}
 }
 .cine-vig{inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.28) 100%)}
-
-.cine-bar{left:0;right:0;height:clamp(36px,8%,92px);background:#000;transition:transform .8s cubic-bezier(.65,0,.35,1)}
-.cine-bar.t{top:0;transform:translateY(-101%)}
-.cine-bar.b{bottom:0;transform:translateY(101%)}
-.map-wrap.cine-on .cine-bar{transform:none}
 
 /* Spot ışığı (canvas, map.js _spotDraw) */
 .cine-spot{inset:0;width:100%;height:100%}
@@ -1304,5 +1299,4 @@ body:has(#cE.renkli) #ibbFooter{
 @media (prefers-reduced-motion:reduce){
   .cine-vf,.cine-fs,.cine-fs i{transition:none!important}
   .cine-grain{animation:none}
-  .cine-bar{display:none}
 }
