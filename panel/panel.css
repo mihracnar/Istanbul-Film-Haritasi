@@ -226,6 +226,8 @@ a { color: inherit; }
 .noimg { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 11px; }
 .g-badge { position: absolute; top: 6px; left: 6px; background: var(--ink); color: #fff; font-size: 11px; padding: 1px 6px; }
 .g-badge.dim { background: rgba(0,0,0,.55); }
+.g-badge-poster { left: auto; right: 6px; background: #f03010; letter-spacing: 1px; }
+.g-poster { font-size: 12px; }
 .gcard figcaption { padding: 8px 10px 10px; display: grid; gap: 6px; font-size: 12px; }
 .g-film { font-weight: 500; }
 .g-place { color: var(--muted); font-size: 11px; }

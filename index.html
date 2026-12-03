@@ -71,7 +71,7 @@
         <div class="e-info-lead">İBB Sinema Ofisi</div>
         <div class="e-info-body">
           <p>İstanbul ve sinema severler için bir başvuru kaynağı oluşturmak, mekânsal hafıza çalışmalarını, şehircilik ve mimarlık araştırmalarını desteklemek amacıyla hazırlanan Sinemada İstanbul Haritası katkıya açık bir çalışma olarak kurgulanmıştır.</p>
-          <p>İBB Yayınlarından çıkan <a href="https://katalog.ibb.gov.tr/yordam/?p=1&dil=0&q=03014425&alan=kunyeDemirbasKN_txt&demirbas=03014425" target="_blank" class="e-info-link"><em>Türk Sineması’nda İstanbul</em></a> (2021) ve <a href="https://katalog.ibb.gov.tr/yordam/?p=1&dil=0&q=03014432&alan=kunyeDemirbasKN_txt&demirbas=03014432" target="_blank" class="e-info-link"><em>Dünya Sineması’nda İstanbul</em></a> (2021) kitapları haritanın ana kaynaklarını oluşturmuştur. Yönetmen ve oyuncu filmografileri taranmış, festivallerde ödül alan ve ses getiren mekânsal olarak dikkate değer filmler haritaya eklenmiştir. <a href="https://sehirplanlama.ibb.istanbul/beyoglu-arsivi-filmler-ve-diziler/" target="_blank" class="e-info-link">İBB Şehir Planlama Müdürlüğü</a> tarafından yapılan <em>Beyoğlu Senin</em> çalışmasında Beyoğlu’na ilişkin yapılan film ve belgesel seçkisi de çalışmaya dahil edilmiştir.</p>
+          <p>İBB Yayınlarından çıkan <em>Türk Sineması’nda İstanbul</em> (2021) ve <em>Dünya Sineması’nda İstanbul</em> (2021) kitapları haritanın ana kaynaklarını oluşturmuştur. Yönetmen ve oyuncu filmografileri taranmış, festivallerde ödül alan ve ses getiren mekânsal olarak dikkate değer filmler haritaya eklenmiştir. İBB Şehir Planlama Müdürlüğü tarafından yapılan <em>Beyoğlu Senin</em> çalışmasında Beyoğlu’na ilişkin yapılan film ve belgesel seçkisi de çalışmaya dahil edilmiştir.</p>
         </div>
         <div class="e-info-section-title">Ekip</div>
         <div class="e-info-team">
@@ -174,18 +174,18 @@
       <button class="mp-close" onclick="closeMedia()">✕</button>
     </div>
     <div class="mp-scroll">
-      <div>
-        <div class="mp-sec-label" id="mpHeroLabel">Sahne</div>
-        <div class="mp-hero-wrap" onclick="mpOpenLightbox()" style="cursor:default">
+      <div id="mpHeroSec">
+        <div class="mp-sec-label" id="mpHeroLabel">Afiş</div>
+        <div class="mp-hero-wrap" onclick="mpOpenLightbox(0)">
           <img class="mp-hero" id="mpHero" src="" alt="">
           <div class="mp-hero-zoom">⤢</div>
         </div>
       </div>
-      <div>
-        <div class="mp-sec-label">Diğer Sahneler</div>
+      <div id="mpThumbsSec">
+        <div class="mp-sec-label">Diğer Afişler</div>
         <div class="mp-thumbs" id="mpThumbs"></div>
       </div>
-      <hr class="mp-divider">
+      <hr class="mp-divider" id="mpImgDivider">
       <div class="mp-desc" id="mpDesc"></div>
       <div>
         <div class="mp-sec-label">Çekim Mekanları</div>

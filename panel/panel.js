@@ -163,6 +163,8 @@
       S.tables[t.name] = t;
     });
     const gt = T(G.sheet), ft = T(F.sheet);
+    const pc = gt.headers.findIndex(x => G.posterHeader.test(String(x || '').toLocaleLowerCase('tr')));
+    G.poster = pc >= 0 ? pc : null;
     if (gt.hasIds) S.gorselCol0 = 'auto';
     else {
       const vals = gt.rows.map(r => collapse(r[0])).filter(Boolean);
@@ -466,10 +468,16 @@
   const FILTERS = {
     film: [['all', 'Tümü'], ['hidden', 'Haritada yok'], ['issues', 'Sorunlu'], ['noimg', 'Görselsiz'], ['dup', 'Aynı adlı']],
     mekan: [['all', 'Tümü'], ['hidden', 'Haritada yok'], ['issues', 'Sorunlu'], ['nofilm', 'Filmsiz'], ['lost', 'Kayıp eser']],
-    gorsel: [['all', 'Tümü'], ['prio', '★ Öncelikli'], ['normal', 'Normal'], ['hidden', 'Gizli'], ['orphan', 'Filmi bulunamayan'], ['noplace', 'Mekansız']],
+    gorsel: [['all', 'Tümü'], ['poster', 'Afiş'], ['scene', 'Sahne'], ['prio', '★ Öncelikli'], ['normal', 'Normal'], ['hidden', 'Gizli'], ['orphan', 'Filmi bulunamayan'], ['noplace', 'Mekansız sahne']],
   };
 
   const filmOfImage = g => (X().filmByTitle.get(collapse(g[G.film])) || [])[0];
+  /** Haritadaki isAfisValue (assets/js/data.js) ile aynı kural: dolu ve "0/hayır…" değilse afiş */
+  const isPoster = g => {
+    if (G.poster == null) return false;
+    const s = collapse(g[G.poster]).toLocaleLowerCase('tr');
+    return !!s && !['0', 'hayır', 'hayir', 'h', 'yok', 'no', 'false', '-'].includes(s);
+  };
   const decadeOf = y => { const n = parseInt(y, 10); return n ? `${Math.floor(n / 10) * 10}'ler` : '(yıl yok)'; };
   const matchedPlaces = r => splitList(r[F.places]).map(p => { const m = placeMatch(p); return m ? collapse(m[0][M.name]) : null; }).filter(Boolean);
 
@@ -560,7 +568,8 @@
     if (f === 'all') return true;
     if (ent === 'gorsel') {
       const st = collapse(r[G.status]);
-      return { prio: st === '1', normal: st === '', hidden: st === 'x', orphan: !filmOfImage(r), noplace: !collapse(r[G.place]) }[f];
+      return { prio: st === '1', normal: st === '', hidden: st === 'x', orphan: !filmOfImage(r), noplace: !isPoster(r) && !collapse(r[G.place]),
+        poster: isPoster(r), scene: !isPoster(r) }[f];
     }
     if (f === 'hidden') return isHidden(ent, r);
     if (f === 'issues') return issuesOf(ent, r).length > 0;
@@ -670,7 +679,8 @@
 
   function statusChips(ent, onChange) {
     const L = S.list[ent];
-    return h('div', { class: 'filters', role: 'group', 'aria-label': 'Durum' }, FILTERS[ent].map(([v, l]) => h('button', {
+    const list = FILTERS[ent].filter(([v]) => G.poster != null || (v !== 'poster' && v !== 'scene'));
+    return h('div', { class: 'filters', role: 'group', 'aria-label': 'Durum' }, list.map(([v, l]) => h('button', {
       class: 'fchip', dataset: { v }, 'aria-pressed': String(L.filter === v),
       onclick: e => { L.filter = v; L.limit = CFG.PAGE_SIZE; $$('.fchip', e.currentTarget.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); onChange(); },
     }, l)));
@@ -1295,7 +1305,8 @@
     const placeOpts = () => splitList(film[F.places]).filter(p => placeMatch(p));
     const placeSel = h('select', { id: 'up-place', 'aria-label': 'Yeni görsellerin mekanı' },
       h('option', { value: '' }, '— mekan belirtilmedi —'), placeOpts().map(p => h('option', { value: p }, p)));
-    const uploader = uploaderBox(film, () => placeSel.value, () => paintGrid());
+    const posterChk = h('input', { type: 'checkbox', id: 'up-poster', onchange: () => { placeSel.disabled = posterChk.checked; } });
+    const uploader = uploaderBox(film, () => (posterChk.checked ? '' : placeSel.value), () => paintGrid(), () => posterChk.checked);
     const grid = h('div', { class: 'gallery', id: 'film-grid' });
     function paintGrid() {
       const imgs = sortImages(imagesOfFilm(film));
@@ -1303,15 +1314,18 @@
     }
     paintGrid();
     wrap.append(
-      h('div', { class: 'up-head' }, h('label', { class: 'lbl', for: 'up-place' }, 'Eklenecek görsellerin mekanı'), placeSel),
+      h('div', { class: 'up-head' }, h('label', { class: 'lbl', for: 'up-place' }, 'Eklenecek görsellerin mekanı'), placeSel,
+        G.poster != null ? h('label', { class: 'check' }, posterChk, ' Afiş olarak ekle') : null),
       uploader,
-      h('p', { class: 'hint' }, '★ Öncelikli görseller haritada önce gösterilir. Gizli görseller haritada gösterilmez ama kayıtta kalır.'),
+      h('p', { class: 'hint' }, G.poster != null
+        ? 'Afiş işaretli görseller haritada sağdaki film panelinde, diğerleri (sahneler) alttaki görsel şeridinde gösterilir. ★ Öncelikli görseller önce gösterilir; ilk afiş büyük görünür. Gizli görseller haritada gösterilmez ama kayıtta kalır.'
+        : '★ Öncelikli görseller haritada önce gösterilir. Gizli görseller haritada gösterilmez ama kayıtta kalır. Görselleri afiş olarak işaretlemek için Görseller sayfasına başlığı "Afiş" olan bir sütun ekleyin.'),
       grid);
     return wrap;
   }
 
   /** Sürükle-bırak / dosya seç / bağlantı ile ekleme kutusu */
-  function uploaderBox(film, getPlace, onDone) {
+  function uploaderBox(film, getPlace, onDone, getPoster) {
     const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { handleFiles(e.target.files); e.target.value = ''; } });
     const status = h('div', { class: 'up-status', id: 'up-status' });
     const drop = h('div', { class: 'drop', tabindex: '0',
@@ -1335,7 +1349,7 @@
         if (f.size > CFG.UPLOAD_MAX_MB * 1048576) { toast(`${f.name}: ${CFG.UPLOAD_MAX_MB} MB'tan büyük.`, 'err'); continue; }
         try {
           const prep = await prepareImage(f, film);
-          const res = await S.adapter.upload(G.sheet, prep, gorselValues(film, getPlace()), { urlCol: G.url, autoId: S.gorselCol0 === 'auto' });
+          const res = await S.adapter.upload(G.sheet, prep, gorselValues(film, getPlace(), getPoster && getPoster()), { urlCol: G.url, autoId: S.gorselCol0 === 'auto' });
           addRow(T(G.sheet), res.row, res.rowNum);
           if (!res.shared) notShared++;
           ok++;
@@ -1353,7 +1367,7 @@
       const url = collapse(linkIn.value);
       if (!/^https?:\/\/\S+$/.test(url)) { toast('Geçerli bir bağlantı girin (https://…).', 'err'); return; }
       try {
-        const values = gorselValues(film, getPlace()); values[G.url] = url;
+        const values = gorselValues(film, getPlace(), getPoster && getPoster()); values[G.url] = url;
         const res = await S.adapter.create(G.sheet, values, { autoId: S.gorselCol0 === 'auto' });
         addRow(T(G.sheet), res.row, res.rowNum);
         linkIn.value = '';
@@ -1364,9 +1378,10 @@
     return h('div', { class: 'uploader' }, drop, link, status);
   }
 
-  function gorselValues(film, place) {
+  function gorselValues(film, place, poster) {
     const v = { [G.film]: collapse(film[F.title]), [G.status]: '' };
     if (place) v[G.place] = place;
+    if (poster && G.poster != null) v[G.poster] = '1';
     if (S.gorselCol0 === 'filmId') v[0] = film[F.id];
     return v;
   }
@@ -1430,13 +1445,19 @@
       const f = (X().filmByTitle.get(collapse(g[G.film])) || [])[0];
       if (f && await guard()) go('film', f[F.id]);
     } }, g[G.film] || '(film yok)') : null;
-    const placeLine = h('span', { class: 'g-place' }, collapse(g[G.place]) ? g[G.place] : 'mekan belirtilmedi');
+    const poster = isPoster(g);
+    const placeLine = h('span', { class: 'g-place' }, poster ? 'Afiş' : collapse(g[G.place]) ? g[G.place] : 'mekan belirtilmedi');
+    const posterToggle = G.poster != null ? h('label', { class: 'check g-poster' },
+      h('input', { type: 'checkbox', checked: poster, onchange: e => updateImage(g, { [G.poster]: e.target.checked ? '1' : '' }, ctx) }),
+      ' Afiş') : null;
+    if (poster) card.classList.add('poster');
     card.append(
-      h('div', { class: 'g-img' }, img, st === '1' ? h('span', { class: 'g-badge' }, '★') : null, st === 'x' ? h('span', { class: 'g-badge dim' }, 'gizli') : null),
+      h('div', { class: 'g-img' }, img, st === '1' ? h('span', { class: 'g-badge' }, '★') : null, st === 'x' ? h('span', { class: 'g-badge dim' }, 'gizli') : null,
+        poster ? h('span', { class: 'g-badge g-badge-poster' }, 'AFİŞ') : null),
       h('figcaption', null,
         filmLink, placeLine,
         issues.length ? h('span', { class: 'g-warn' }, issues.map(i => i.text).join(' · ')) : null,
-        seg,
+        seg, posterToggle,
         h('div', { class: 'g-acts' },
           h('button', { type: 'button', class: 'linkbtn', onclick: () => editImage(g, ctx) }, 'Düzenle'),
           collapse(g[G.url]) && !String(g[G.url]).startsWith('data:') ? h('a', { class: 'linkbtn', href: g[G.url], target: '_blank', rel: 'noopener' }, 'Aç ↗') : null,

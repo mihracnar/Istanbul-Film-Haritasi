@@ -41,7 +41,8 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
   açıklama, çekim yerleri (Mekanlar'la eşleşme durumu + küçük harita), görseller.
 - **Görseller:** Film sayfasından sürükle-bırak / dosya seç / bağlantı ile eklenir. Yüklenen dosya küçültülüp
   (uzun kenar 2400 px, JPEG) Drive klasörüne kaydedilir, "bağlantıya sahip herkes görüntüleyebilir" yapılır
-  ve Görseller'e satır eklenir. Durum (★ öncelikli / normal / gizli) ve mekan karttan değiştirilir.
+  ve Görseller'e satır eklenir. Durum (★ öncelikli / normal / gizli), afiş işareti ve mekan karttan değiştirilir.
+  Yüklerken "Afiş olarak ekle" seçilirse görseller doğrudan afiş olarak eklenir.
   Silerken, panelden yüklenmiş dosya isteğe bağlı olarak Drive'da çöpe atılır (başka klasördekilere dokunulmaz).
 - **Mekan sayfası:** Ad, kategori, ilçe, kayıp eser; konum (adres arama, haritaya tıklama, koordinat yapıştırma);
   o mekanda çekilen filmler (buradan film eklenip çıkarılabilir; filmin "Çekildiği yerler" listesine
@@ -52,6 +53,8 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
 ## Teknik notlar
 
 - Sütun indeksleri `assets/js/data.js` ile aynıdır (`panel/config.js` → `FILM`, `MEKAN`, `GORSEL`).
+  İstisna: Görseller'deki **Afiş** sütunu başlığından bulunur (yeri serbest). Doluysa (`1`) görsel afiştir ve
+  haritada film panelinde; boşsa sahnedir ve alttaki görsel şeridinde gösterilir. Sütun yoksa afiş seçenekleri görünmez.
   Tabloda tanımsız sütunlar film/mekan sayfasında "Diğer alanlar" altında gösterilir.
 - Eşleşme haritayla aynıdır: çekim yeri ↔ mekan `normStr` eşitliği (`config.js` → `normalizeName`),
   görsel ↔ film birebir ad (boşluk sadeleştirilmiş). Biri değişirse diğeri de değişmeli.

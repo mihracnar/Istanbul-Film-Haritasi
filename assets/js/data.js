@@ -544,14 +544,27 @@ function driveToImgUrl(url) {
 let gorselMap = {};
 window.gorselMap = gorselMap;
 
+/* Görseller sayfasındaki "Afiş" sütunu: yeri sabit değil, başlığından bulunur ("Afiş", "Afis", "Afiş mi?"…).
+   Hücre doluysa (ör. 1) görsel afiştir; boşsa sahne. "0", "hayır" gibi değerler de sahne sayılır. */
+function findAfisCol(header) {
+  return (header || []).findIndex(hd => /^afi[sş]/.test(String(hd || '').trim().toLocaleLowerCase('tr')));
+}
+function isAfisValue(v) {
+  const s = String(v || '').trim().toLocaleLowerCase('tr');
+  return !!s && !['0', 'hayır', 'hayir', 'h', 'yok', 'no', 'false', '-'].includes(s);
+}
+
 async function loadGorseller() {
   try {
     const res  = await fetch(`${SHEETS_BASE}&gid=${GID_GORSELLER}`);
     const text = await res.text();
-    const rows = parseCSV(text).slice(1);
+    const all  = parseCSV(text);
+    const rows = all.slice(1);
+    const afisCol = findAfisCol(all[0]);
+    if (afisCol < 0) console.warn('[veri] Görseller: "Afiş" sütunu bulunamadı — film panelinde afiş gösterilmeyecek');
 
     const raw = {};
-    let skippedX = 0, skippedNoUrl = 0, skippedNoTitle = 0;
+    let skippedX = 0, skippedNoUrl = 0, skippedNoTitle = 0, afisCount = 0;
     rows.forEach(r => {
       const url   = driveToImgUrl((r[3] || '').trim());
       const durum = (r[4] || '').trim();
@@ -561,7 +574,9 @@ async function loadGorseller() {
       if (!url) { skippedNoUrl++; return; }
       if (!title) { skippedNoTitle++; return; }
       if (!raw[title]) raw[title] = { prio: [], normal: [] };
-      const item = { url, mekan };
+      const afis = afisCol >= 0 && isAfisValue(r[afisCol]);
+      if (afis) afisCount++;
+      const item = { url, mekan, afis };
       if (durum === '1') raw[title].prio.push(item);
       else               raw[title].normal.push(item);
     });
@@ -573,23 +588,27 @@ async function loadGorseller() {
     });
     window.gorselMap = gorselMap;
 
-    console.log(`gorselMap: ${Object.keys(gorselMap).length} film yüklendi ` +
+    console.log(`gorselMap: ${Object.keys(gorselMap).length} film yüklendi, ${afisCount} afiş ` +
                 `(atlanan: x=${skippedX}, url-yok=${skippedNoUrl}, başlık-yok=${skippedNoTitle})`);
   } catch(e) {
     console.warn('Görseller yüklenemedi:', e.message);
   }
 }
 
+/* Bir filmin görselleri: afişler (film paneli) ve sahneler (alttaki görsel şeridi) ayrı listelenir.
+   Sıra: önce ★ öncelikli (Durum = 1), sonra diğerleri. */
 function getGorsellerForFilm(filmTitle) {
-  const items = gorselMap[filmTitle] || gorselMap[(filmTitle||'').replace(/\s+/g,' ').trim()];
-  if (!items || !items.length) return null;
+  const all = gorselMap[filmTitle] || gorselMap[(filmTitle||'').replace(/\s+/g,' ').trim()];
+  if (!all || !all.length) return null;
+  const scenes  = all.filter(i => !i.afis);
+  const posters = all.filter(i => i.afis);
   return {
-    stills:   items.map(i => i.url),
-    poster:   null,
-    backdrop: items[0].url,
+    posters:  posters.map(i => i.url),                             // film panelindeki afişler
+    stills:   scenes.map(i => i.url),                              // sahneler
+    backdrop: scenes.length ? scenes[0].url : null,
     desc:     '',
-    items:    items.map(i => ({ url:i.url, mekan:i.mekan })),   // sahne ↔ mekân eşleştirmesi için (Görseller sayfası C sütunu)
-    mekanlar: items.map(i => i.mekan).filter(Boolean),
+    items:    scenes.map(i => ({ url:i.url, mekan:i.mekan })),    // sahne ↔ mekân eşleştirmesi için (Görseller sayfası C sütunu)
+    mekanlar: scenes.map(i => i.mekan).filter(Boolean),
     fromGorselSheet: true
   };
 }
