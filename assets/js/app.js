@@ -314,7 +314,7 @@ function eSetTheme(mode){
   const btnS = document.getElementById('eBtnSade');
   const btnR = document.getElementById('eBtnRenkli');
   const logo = document.getElementById('eLogoImg');
-  const logoBase = 'assets/images/logo';
+  const logoBase = 'assets/images/ibb-amblem';
   if(mode==='renkli'){
     cE.classList.add('renkli');
     if(mp) mp.classList.add('renkli');
