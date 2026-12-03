@@ -224,8 +224,8 @@ O an görünür olması gereken her pinin ekran koordinatını (`m.project()`) h
 Film seçilince sağdan kayan panel:
 
 1. Başlık (yabancı filmlerde, varsa, orijinal isim parantez içinde italik olarak eklenir), meta bilgi
-2. Hero görsel (TMDB backdrop → poster → placeholder)
-3. Thumbnail strip (TMDB stills)
+2. Afiş: Görseller sayfasında "Afiş" sütunu dolu olan ilk görsel (★ öncelikli önce). Afiş yoksa görsel bölümü gizlenir.
+3. Diğer Afişler: filmin varsa öteki afişleri; yoksa bölüm gizlenir
 4. Açıklama
 5. Çekim Mekanları chip'leri (`mp-loc-chip`)
 
@@ -242,7 +242,7 @@ Media panel açılınca sağ film panel `visibility:hidden` yapılır. Kapanınc
 Mekan seçilince haritanın altından çıkan görsel şerit:
 
 - `buildLocGallerySkeleton()` → anında shimmer placeholder gösterir; mekan kayıp eser ise başlık yanında gri "Kayıp Eser" rozeti eklenir
-- `fillLocGallery()` → async TMDB verisi gelince gerçek görsellerle doldurur
+- `fillLocGallery()` → Görseller sayfasındaki sahnelerle doldurur (afişler şeride girmez; yalnızca film panelinde gösterilir)
 - Görsele tıklanınca lightbox açılır
 
 ---

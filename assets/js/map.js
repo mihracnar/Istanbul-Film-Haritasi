@@ -76,31 +76,32 @@ async function openMedia(filmId){
   eOpenDecadesForFilms([filmId]);
   // Alttaki şerit: filmin tüm mekânlardaki sahneleri. Uçuştan önce açılır (padding DOM'dan ölçülür).
   // Mobilde veya filmin görseli yoksa kapalı kalır.
-  const bar=document.getElementById('eLocBar'); if(bar) bar.style.display='none';
-  if(window.innerWidth>640 && getGorsellerForFilm(f.title)) eOpenFilmGallery(f);
-  clearSelLayers(); highlightFilmOnMap('E',filmId);
   const gorsel = getGorsellerForFilm(f.title);
+  const bar=document.getElementById('eLocBar'); if(bar) bar.style.display='none';
+  if(window.innerWidth>640 && gorsel && gorsel.stills.length) eOpenFilmGallery(f);
+  clearSelLayers(); highlightFilmOnMap('E',filmId);
   document.getElementById('mpDesc').textContent = f.desc || '—';
-  if(gorsel){
-    const heroSrc = gorsel.backdrop || (gorsel.stills&&gorsel.stills[0]);
-    if(heroSrc){ heroEl.src=heroSrc; heroEl.style.opacity='1'; heroEl.style.filter=''; }
-    const thumbs = document.getElementById('mpThumbs');
-    thumbs.innerHTML = gorsel.stills.map((url,i)=>`<img class="mp-thumb${i===0?' sel':''}" src="${url}" onclick="mpSelectStillUrl('${url}',this,${i})" alt="Sahne ${i+1}">`).join('');
-    if(heroSrc) heroEl.onclick = null;
-  } else {
-    heroEl.src = ''; heroEl.style.opacity='0.3';
-    document.getElementById('mpThumbs').innerHTML = '';
-  }
+  // Film paneli yalnızca afişleri gösterir (Görseller sayfasında "Afiş" sütunu dolu olanlar).
+  // İlki büyük; diğerleri varsa "Diğer Afişler"de. Afiş yoksa görsel bölümü hiç görünmez.
+  const posters = gorsel ? gorsel.posters : [];
+  const rest = posters.slice(1);
+  document.getElementById('mpHeroSec').style.display    = posters.length ? '' : 'none';
+  document.getElementById('mpThumbsSec').style.display  = rest.length ? '' : 'none';
+  document.getElementById('mpImgDivider').style.display = posters.length ? '' : 'none';
+  if(posters.length){ heroEl.src=posters[0]; heroEl.alt=`${f.title} afişi`; heroEl.style.opacity='1'; heroEl.style.filter=''; }
+  else { heroEl.removeAttribute('src'); }
+  document.getElementById('mpThumbs').innerHTML = rest.map((url,i)=>
+    `<img class="mp-thumb" src="${url}" onclick="mpOpenLightbox(${i+1})" alt="${f.title} afişi ${i+2}">`).join('');
 }
 function mpOpenLightbox(startIdx){
   if(!currentFilm) return;
   const gorselLb = getGorsellerForFilm(currentFilm.title);
-  gLbItems = gorselLb?.stills?.length
-    ? gorselLb.stills.map(url=>({url,filmTitle:currentFilm.title,year:currentFilm.year,filmId:currentFilm.id}))
+  gLbItems = gorselLb?.posters?.length
+    ? gorselLb.posters.map(url=>({url,filmTitle:currentFilm.title,year:currentFilm.year,filmId:currentFilm.id}))
     : [];
+  if(!gLbItems.length) return;
   gLbCur=startIdx??0; gLbShow(); document.getElementById('gLightbox').classList.add('open'); document.addEventListener('keydown',gLbKey);
 }
-function mpSelectStillUrl(url,imgEl,idx){ document.getElementById('mpHero').src=url; document.querySelectorAll('.mp-thumb').forEach(el=>el.classList.remove('sel')); if(imgEl) imgEl.classList.add('sel'); mpOpenLightbox(idx??0); }
 function mpSelectStill(idx,filmId){ const f=FILM_MAP[filmId]; document.getElementById('mpHero').src=stillUrl(f.stills[idx],640,360); document.querySelectorAll('.mp-thumb').forEach((el,i)=>el.classList.toggle('sel',i===idx)); }
 function mpGoLoc(locId){
   const loc=LOC_MAP[locId];
@@ -271,10 +272,10 @@ function _eMapOverlayPadding(){
 }
 
 /* ══════════════════════════════════════════════
-   SİNEMA KATMANLARI — bant, tane, vinyet, spot ışığı, sığ alan derinliği, vizör
-   Kamera uçuşu başlayınca üst/alt bant süzülür, varınca geri çekilir.
+   SİNEMA KATMANLARI — tane, vinyet, spot ışığı, sığ alan derinliği, odak karesi
+   (Üst/alt siyah bantlar bazı bilgisayarlarda rahatsız ettiği için kaldırıldı.)
    Tane ve vinyet CSS'te sürekli. Hepsi style.css `.cine-*`;
-   prefers-reduced-motion'da bant kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
+   prefers-reduced-motion'da animasyonlar kapalı. (Haritada ad jeneriği denendi, kaldırıldı:
    mekân adı sağ panelde ve sol listede vurgulanıyor — ui.js eSelectLoc.)
 ══════════════════════════════════════════════ */
 const _CINE_RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -298,8 +299,8 @@ function _cineInit(){
 function _cineBars(on, delay){
   const w = document.querySelector('#cE .map-wrap'); if(!w) return;
   clearTimeout(_cineBarT);
-  if(on){ w.classList.add('vf-on'); if(!_CINE_RM) w.classList.add('cine-on'); return; }   // vizör hareketsiz de gösterilir; bant yalnızca hareket azaltılmamışsa
-  _cineBarT = setTimeout(() => w.classList.remove('cine-on', 'vf-on'), delay || 0);
+  if(on){ w.classList.add('vf-on'); return; }   // odak karesi kabı (siyah bantlar kaldırıldı)
+  _cineBarT = setTimeout(() => w.classList.remove('vf-on'), delay || 0);
 }
 /* ── Spot ışığı: seçilen mekân(lar) dışı kararır; delikler pinleri izler ── */
 function _spotDraw(){
@@ -387,7 +388,7 @@ function _cinePose(key, fit){
 /* ══════════════════════════════════════════════
    MEKÂNA ODAKLANMA — tek noktadan (pin tıklaması, liste, arama, film paneli)
    Eskiden 500ms / zoom 15 idi: sert geçiş, az yakınlık.
-   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş, bant.
+   Şimdi: uzaklığa göre süre, ease-in-out eğrisi, zoom 17, eğim + dönüş.
 ══════════════════════════════════════════════ */
 const LOC_FOCUS_ZOOM = 17;
 

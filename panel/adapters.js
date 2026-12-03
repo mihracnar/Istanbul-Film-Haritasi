@@ -188,13 +188,14 @@
     },
     {
       name: 'Görseller',
-      headers: ['Film No', 'Film Adı', 'Mekan', 'Görsel URL', 'Durum'],
+      headers: ['Film No', 'Film Adı', 'Mekan', 'Görsel URL', 'Durum', 'Afiş'],
       formulaCols: [],
       rows: [
-        ['F001', 'İstanbul', 'Sultanahmet', 'https://picsum.photos/seed/f1a/400/240', '1'],
-        ['F001', 'İstanbul', 'Yeşilköy Havalimanı', 'https://picsum.photos/seed/f1b/400/240', ''],
-        ['F002', 'Ölümsüz Kadın', 'Kız Kulesi', 'https://picsum.photos/seed/f2a/400/240', 'x'],
-        ['F002', 'Ölümsüz Kadın', 'Galata Köprüsü', 'https://picsum.photos/seed/f2b/400/240', ''],
+        ['F001', 'İstanbul', '', 'https://picsum.photos/seed/f1p/300/450', '', '1'],
+        ['F001', 'İstanbul', 'Sultanahmet', 'https://picsum.photos/seed/f1a/400/240', '1', ''],
+        ['F001', 'İstanbul', 'Yeşilköy Havalimanı', 'https://picsum.photos/seed/f1b/400/240', '', ''],
+        ['F002', 'Ölümsüz Kadın', 'Kız Kulesi', 'https://picsum.photos/seed/f2a/400/240', 'x', ''],
+        ['F002', 'Ölümsüz Kadın', 'Galata Köprüsü', 'https://picsum.photos/seed/f2b/400/240', '', ''],
       ],
     },
   ];
