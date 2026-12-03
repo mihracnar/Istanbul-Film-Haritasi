@@ -76,31 +76,32 @@ async function openMedia(filmId){
   eOpenDecadesForFilms([filmId]);
   // Alttaki şerit: filmin tüm mekânlardaki sahneleri. Uçuştan önce açılır (padding DOM'dan ölçülür).
   // Mobilde veya filmin görseli yoksa kapalı kalır.
-  const bar=document.getElementById('eLocBar'); if(bar) bar.style.display='none';
-  if(window.innerWidth>640 && getGorsellerForFilm(f.title)) eOpenFilmGallery(f);
-  clearSelLayers(); highlightFilmOnMap('E',filmId);
   const gorsel = getGorsellerForFilm(f.title);
+  const bar=document.getElementById('eLocBar'); if(bar) bar.style.display='none';
+  if(window.innerWidth>640 && gorsel && gorsel.stills.length) eOpenFilmGallery(f);
+  clearSelLayers(); highlightFilmOnMap('E',filmId);
   document.getElementById('mpDesc').textContent = f.desc || '—';
-  if(gorsel){
-    const heroSrc = gorsel.backdrop || (gorsel.stills&&gorsel.stills[0]);
-    if(heroSrc){ heroEl.src=heroSrc; heroEl.style.opacity='1'; heroEl.style.filter=''; }
-    const thumbs = document.getElementById('mpThumbs');
-    thumbs.innerHTML = gorsel.stills.map((url,i)=>`<img class="mp-thumb${i===0?' sel':''}" src="${url}" onclick="mpSelectStillUrl('${url}',this,${i})" alt="Sahne ${i+1}">`).join('');
-    if(heroSrc) heroEl.onclick = null;
-  } else {
-    heroEl.src = ''; heroEl.style.opacity='0.3';
-    document.getElementById('mpThumbs').innerHTML = '';
-  }
+  // Film paneli yalnızca afişleri gösterir (Görseller sayfasında "Afiş" sütunu dolu olanlar).
+  // İlki büyük; diğerleri varsa "Diğer Afişler"de. Afiş yoksa görsel bölümü hiç görünmez.
+  const posters = gorsel ? gorsel.posters : [];
+  const rest = posters.slice(1);
+  document.getElementById('mpHeroSec').style.display    = posters.length ? '' : 'none';
+  document.getElementById('mpThumbsSec').style.display  = rest.length ? '' : 'none';
+  document.getElementById('mpImgDivider').style.display = posters.length ? '' : 'none';
+  if(posters.length){ heroEl.src=posters[0]; heroEl.alt=`${f.title} afişi`; heroEl.style.opacity='1'; heroEl.style.filter=''; }
+  else { heroEl.removeAttribute('src'); }
+  document.getElementById('mpThumbs').innerHTML = rest.map((url,i)=>
+    `<img class="mp-thumb" src="${url}" onclick="mpOpenLightbox(${i+1})" alt="${f.title} afişi ${i+2}">`).join('');
 }
 function mpOpenLightbox(startIdx){
   if(!currentFilm) return;
   const gorselLb = getGorsellerForFilm(currentFilm.title);
-  gLbItems = gorselLb?.stills?.length
-    ? gorselLb.stills.map(url=>({url,filmTitle:currentFilm.title,year:currentFilm.year,filmId:currentFilm.id}))
+  gLbItems = gorselLb?.posters?.length
+    ? gorselLb.posters.map(url=>({url,filmTitle:currentFilm.title,year:currentFilm.year,filmId:currentFilm.id}))
     : [];
+  if(!gLbItems.length) return;
   gLbCur=startIdx??0; gLbShow(); document.getElementById('gLightbox').classList.add('open'); document.addEventListener('keydown',gLbKey);
 }
-function mpSelectStillUrl(url,imgEl,idx){ document.getElementById('mpHero').src=url; document.querySelectorAll('.mp-thumb').forEach(el=>el.classList.remove('sel')); if(imgEl) imgEl.classList.add('sel'); mpOpenLightbox(idx??0); }
 function mpSelectStill(idx,filmId){ const f=FILM_MAP[filmId]; document.getElementById('mpHero').src=stillUrl(f.stills[idx],640,360); document.querySelectorAll('.mp-thumb').forEach((el,i)=>el.classList.toggle('sel',i===idx)); }
 function mpGoLoc(locId){
   const loc=LOC_MAP[locId];

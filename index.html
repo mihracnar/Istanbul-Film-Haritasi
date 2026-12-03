@@ -6,10 +6,10 @@
   <title>Sinemada İstanbul</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%23f03010'/></svg>">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="katki-modal.css?v=6d2d2fe" />
+  <link rel="stylesheet" href="katki-modal.css?v=9fa9029" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Teko:wght@300;400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=6d2d2fe">
+  <link rel="stylesheet" href="assets/css/style.css?v=9fa9029">
 </head>
 <body>
 
@@ -71,7 +71,7 @@
         <div class="e-info-lead">İBB Sinema Ofisi</div>
         <div class="e-info-body">
           <p>İstanbul ve sinema severler için bir başvuru kaynağı oluşturmak, mekânsal hafıza çalışmalarını, şehircilik ve mimarlık araştırmalarını desteklemek amacıyla hazırlanan Sinemada İstanbul Haritası katkıya açık bir çalışma olarak kurgulanmıştır.</p>
-          <p>İBB Yayınlarından çıkan <a href="https://katalog.ibb.gov.tr/yordam/?p=1&dil=0&q=03014425&alan=kunyeDemirbasKN_txt&demirbas=03014425" target="_blank" class="e-info-link"><em>Türk Sineması’nda İstanbul</em></a> (2021) ve <a href="https://katalog.ibb.gov.tr/yordam/?p=1&dil=0&q=03014432&alan=kunyeDemirbasKN_txt&demirbas=03014432" target="_blank" class="e-info-link"><em>Dünya Sineması’nda İstanbul</em></a> (2021) kitapları haritanın ana kaynaklarını oluşturmuştur. Yönetmen ve oyuncu filmografileri taranmış, festivallerde ödül alan ve ses getiren mekânsal olarak dikkate değer filmler haritaya eklenmiştir. <a href="https://sehirplanlama.ibb.istanbul/beyoglu-arsivi-filmler-ve-diziler/" target="_blank" class="e-info-link">İBB Şehir Planlama Müdürlüğü</a> tarafından yapılan <em>Beyoğlu Senin</em> çalışmasında Beyoğlu’na ilişkin yapılan film ve belgesel seçkisi de çalışmaya dahil edilmiştir.</p>
+          <p>İBB Yayınlarından çıkan <em>Türk Sineması’nda İstanbul</em> (2021) ve <em>Dünya Sineması’nda İstanbul</em> (2021) kitapları haritanın ana kaynaklarını oluşturmuştur. Yönetmen ve oyuncu filmografileri taranmış, festivallerde ödül alan ve ses getiren mekânsal olarak dikkate değer filmler haritaya eklenmiştir. İBB Şehir Planlama Müdürlüğü tarafından yapılan <em>Beyoğlu Senin</em> çalışmasında Beyoğlu’na ilişkin yapılan film ve belgesel seçkisi de çalışmaya dahil edilmiştir.</p>
         </div>
         <div class="e-info-section-title">Ekip</div>
         <div class="e-info-team">
@@ -174,18 +174,18 @@
       <button class="mp-close" onclick="closeMedia()">✕</button>
     </div>
     <div class="mp-scroll">
-      <div>
-        <div class="mp-sec-label" id="mpHeroLabel">Sahne</div>
-        <div class="mp-hero-wrap" onclick="mpOpenLightbox()" style="cursor:default">
+      <div id="mpHeroSec">
+        <div class="mp-sec-label" id="mpHeroLabel">Afiş</div>
+        <div class="mp-hero-wrap" onclick="mpOpenLightbox(0)">
           <img class="mp-hero" id="mpHero" src="" alt="">
           <div class="mp-hero-zoom">⤢</div>
         </div>
       </div>
-      <div>
-        <div class="mp-sec-label">Diğer Sahneler</div>
+      <div id="mpThumbsSec">
+        <div class="mp-sec-label">Diğer Afişler</div>
         <div class="mp-thumbs" id="mpThumbs"></div>
       </div>
-      <hr class="mp-divider">
+      <hr class="mp-divider" id="mpImgDivider">
       <div class="mp-desc" id="mpDesc"></div>
       <div>
         <div class="mp-sec-label">Çekim Mekanları</div>
@@ -227,13 +227,13 @@
   <button class="gl-nav gl-next" onclick="event.stopPropagation();gLbNav(1)">›</button>
 </div>
 
-<script src="assets/js/config.js?v=6d2d2fe"></script>
-<script src="assets/js/data.js?v=6d2d2fe"></script>
-<script src="assets/js/tmdb.js?v=6d2d2fe"></script>
-<script src="assets/js/map.js?v=6d2d2fe"></script>
-<script src="assets/js/ui.js?v=6d2d2fe"></script>
-<script src="assets/js/app.js?v=6d2d2fe"></script>
-<script src="assets/js/init.js?v=6d2d2fe"></script>
-<script src="katki-modal.js?v=6d2d2fe"></script>
+<script src="assets/js/config.js?v=9fa9029"></script>
+<script src="assets/js/data.js?v=9fa9029"></script>
+<script src="assets/js/tmdb.js?v=9fa9029"></script>
+<script src="assets/js/map.js?v=9fa9029"></script>
+<script src="assets/js/ui.js?v=9fa9029"></script>
+<script src="assets/js/app.js?v=9fa9029"></script>
+<script src="assets/js/init.js?v=9fa9029"></script>
+<script src="katki-modal.js?v=9fa9029"></script>
 </body>
 </html>

@@ -28,9 +28,13 @@ window.PANEL_CONFIG = {
   },
 
   // --- Görseller (data.js loadGorseller: r[1] film adı, r[2] mekan, r[3] URL, r[4] durum)
+  // poster: "Afiş" sütunu — yeri sabit değil; yüklemede başlığı posterHeader'a uyan sütun bulunur
+  // (yoksa null kalır ve afiş seçenekleri görünmez). Doluysa (1) görsel afiştir: haritada film panelinde
+  // gösterilir; boşsa sahnedir: alttaki görsel şeridinde gösterilir.
   GORSEL: {
     sheet: 'Görseller',
-    film: 1, place: 2, url: 3, status: 4,
+    film: 1, place: 2, url: 3, status: 4, poster: null,
+    posterHeader: /^afi[sş]/,
   },
 
   STATUS: [

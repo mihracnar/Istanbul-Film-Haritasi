@@ -145,17 +145,21 @@ button{cursor:pointer;font-family:inherit}
 .mp-thumb{width:140px;height:82px;object-fit:cover;flex-shrink:0;cursor:pointer;opacity:.75;transition:all .2s;border:2px solid transparent}
 .mp-thumb:hover,.mp-thumb.sel{opacity:1;border-color:#f03010}
 hr.mp-divider{border:none;border-top:1px solid;margin:0}
+/* Film paneli afişleri: dikey afiş kırpılmadan, panel genişliğine sığacak şekilde */
+#mpHeroSec .mp-hero-wrap{aspect-ratio:auto;display:flex;justify-content:center;cursor:zoom-in}
+#mpHeroSec .mp-hero{width:auto;max-width:100%;height:auto;max-height:min(56vh,480px);object-fit:contain}
+#mpThumbs .mp-thumb{width:76px;height:114px;object-fit:cover}
 .mp-locs{display:flex;flex-wrap:wrap;gap:5px}
 .mp-loc-chip{padding:3px 8px;font-size:8px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .15s}
 
 /* ── GALLERY DIPBAR ─────────────────────────── */
 .loc-gallery-bar{
-  display:flex;flex-direction:column;max-height:220px;
+  display:flex;flex-direction:column;max-height:275px;
 }
 .loc-gallery-head{display:flex;align-items:center;gap:10px;padding:10px 14px 6px;flex-shrink:0}
 .loc-gallery-scroll{display:flex;gap:5px;overflow-x:auto;padding:0 10px 8px;flex-shrink:0;scrollbar-width:thin}
 .loc-gallery-item{flex-shrink:0;position:relative;cursor:pointer;overflow:hidden;border-radius:1px}
-.loc-gallery-item img{display:block;width:180px;height:105px;object-fit:cover;transition:transform .2s}
+.loc-gallery-item img{display:block;width:225px;height:131px;object-fit:cover;transition:transform .2s}
 .loc-gallery-item:hover img{transform:scale(1.04)}
 .loc-gallery-caption{position:absolute;bottom:0;left:0;right:0;padding:3px 6px;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .loc-gallery-close{margin-left:auto;background:transparent;border:none;font-size:15px;cursor:pointer;padding:0 4px;line-height:1}
@@ -192,7 +196,7 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 
 /* ── SKELETON ── */
 .loc-gallery-skeleton{
-  flex-shrink:0;width:180px;height:105px;border-radius:1px;
+  flex-shrink:0;width:225px;height:131px;border-radius:1px;
   background:linear-gradient(90deg,#e8e8e8 25%,#f2f2f2 50%,#e8e8e8 75%);
   background-size:400% 100%;
   animation:skeletonShimmer 1.4s ease infinite;
@@ -281,7 +285,7 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
   bottom:0;
   z-index:500;
   overflow:hidden;
-  max-height:220px;
+  max-height:275px;
 }
 
 /* ── Sol sidebar ── */
@@ -1054,9 +1058,9 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
   .gl-nav { font-size: 64px; width: 80px; }
   .gl-close { font-size: 40px; width: 64px; height: 64px; }
 
-  #eLocBar { left: max(18%, 220px); right: max(27%, 260px); width: auto; max-height: 540px; }
-  .loc-gallery-bar { max-height: 540px; }
-  .loc-gallery-item img { width: 400px; height: 240px; }
+  #eLocBar { left: max(18%, 220px); right: max(27%, 260px); width: auto; max-height: 675px; }
+  .loc-gallery-bar { max-height: 675px; }
+  .loc-gallery-item img { width: 500px; height: 300px; }
   .loc-gallery-head { padding: 18px 22px 14px; }
   .loc-gallery-head span:nth-child(2) { font-size: 22px !important; }
   .loc-gallery-caption { font-size: 13px; padding: 7px 10px; }
