@@ -236,25 +236,30 @@ function eSearchSelect(idx){
   } else if(item.type==='loc'){
     eSelectLoc(item.id);
   } else if(item.type==='dir'){
-    // Media paneli açıksa kapat
-    if(document.getElementById('mp').classList.contains('open')) closeMedia();
-    _clearLocSelectionState();
-    eActiveDir = item.dir;
-    eApplyFilters();
-    eFilterMapMarkers();
-    // Badge güncelle
-    const badge = document.getElementById('eDirBadge');
-    document.getElementById('eDirBadgeLbl').textContent = item.dir;
-    badge.style.display = 'flex';
-    // O yönetmenin filmlerinin bulunduğu tüm decadeleri aç
-    const dirFilmIds = FILMS.filter(f=>f.dir===item.dir).map(f=>f.id);
-    eOpenDecadesForFilms(dirFilmIds);
-    // İlk filme scroll + tüm filmler flash
-    if(dirFilmIds.length){
-      const firstEl = document.getElementById('eFilm'+dirFilmIds[0]);
-      if(firstEl) setTimeout(()=>firstEl.scrollIntoView({block:'nearest'}), 100);
-      eFlashFilms(dirFilmIds); // decadeler açıldıktan sonra flash (ui.js)
-    }
+    eSelectDir(item.dir);
+  }
+}
+
+/* Yönetmen seçimi — aramadan ve gezinme geçmişinden (history.js) çağrılır */
+function eSelectDir(dir){
+  // Media paneli açıksa kapat
+  if(document.getElementById('mp').classList.contains('open')) closeMedia();
+  _clearLocSelectionState();
+  eActiveDir = dir;
+  eApplyFilters();
+  eFilterMapMarkers();
+  // Badge güncelle
+  const badge = document.getElementById('eDirBadge');
+  document.getElementById('eDirBadgeLbl').textContent = dir;
+  badge.style.display = 'flex';
+  // O yönetmenin filmlerinin bulunduğu tüm decadeleri aç
+  const dirFilmIds = FILMS.filter(f=>f.dir===dir).map(f=>f.id);
+  eOpenDecadesForFilms(dirFilmIds);
+  // İlk filme scroll + tüm filmler flash
+  if(dirFilmIds.length){
+    const firstEl = document.getElementById('eFilm'+dirFilmIds[0]);
+    if(firstEl) setTimeout(()=>firstEl.scrollIntoView({block:'nearest'}), 100);
+    eFlashFilms(dirFilmIds); // decadeler açıldıktan sonra flash (ui.js)
   }
 }
 
