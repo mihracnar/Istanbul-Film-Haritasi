@@ -137,12 +137,12 @@ function buildLocGallerySkeleton(loc,theme,film){
   const isDark = document.getElementById('cE')?.classList.contains('renkli');
   const accentLabel={A:'#c8a252',B:'#d42b1e',D:'#c47c1e',E: isDark ? '#f03010' : '#111'}[theme];
   const nameColor = isDark ? '#F7F7F7' : '#111';
-  const typeFont=theme==='E'?"font-family:'DM Mono',monospace;font-size:8px;":'';
+  const typeFont=theme==='E'?"font-family:'DM Mono',monospace;font-size:9px;":'';
   const skeletons=loc.films.map(()=>`<div class="loc-gallery-item loc-gallery-skeleton"></div>`).join('');
   const kayipBadge = loc.kayip
-    ? `<span class="loc-gallery-kayip-badge" style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:#8a8a8a;padding:2px 7px;border-radius:2px;font-family:'DM Mono',monospace;white-space:nowrap;">Kayıp Eser</span>`
+    ? `<span class="loc-gallery-kayip-badge" style="font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:#8a8a8a;padding:2px 7px;border-radius:2px;font-family:'DM Mono',monospace;white-space:nowrap;">Kayıp Eser</span>`
     : '';
-  const headHTML=`<span style="font-size:7px;color:${accentLabel};letter-spacing:2px;text-transform:uppercase;${typeFont}">${loc.cat||loc.type}</span><span style="font-size:${theme==='E'?'16':'15'}px;color:${nameColor};${theme==='D'?'font-style:italic;':''}">${loc.name}</span>${kayipBadge}<span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${loc.ilce}</span>${film?`<span style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;letter-spacing:1px">· ${film.title}</span>`:''}<span class="loc-gallery-count" style="font-size:8px;color:${accentLabel};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('${theme}')">×</button>`;
+  const headHTML=`<span style="font-size:7px;color:${accentLabel};letter-spacing:2px;text-transform:uppercase;${typeFont}">${loc.cat||loc.type}</span><span style="font-size:${theme==='E'?'18':'15'}px;color:${nameColor};${theme==='D'?'font-style:italic;':''}">${loc.name}</span>${kayipBadge}<span style="font-size:10px;color:#aaa;font-family:'DM Mono',monospace">${loc.ilce}</span>${film?`<span style="font-size:10px;color:${accentLabel};font-family:'DM Mono',monospace;letter-spacing:1px">· ${film.title}</span>`:''}<span class="loc-gallery-count" style="font-size:10px;color:${accentLabel};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('${theme}')">×</button>`;
   return `<div class="loc-gallery-head">${headHTML}</div><div class="loc-gallery-scroll" id="locGalleryScroll-${theme}">${skeletons}</div>`;
 }
 /* ── Sahne ↔ mekân eşleştirme: Görseller sayfasındaki "mekan" metni, mekân adıyla (ya da M-id) karşılaştırılır ── */
@@ -185,7 +185,7 @@ function eOpenFilmGallery(film){
   const isDark = document.getElementById('cE')?.classList.contains('renkli');
   const accent = isDark ? '#f03010' : '#111', nameColor = isDark ? '#F7F7F7' : '#111';
   bar.classList.add('loc-gallery-bar');
-  bar.innerHTML = `<div class="loc-gallery-head"><span style="font-size:8px;color:${accent};letter-spacing:2px;text-transform:uppercase;font-family:'DM Mono',monospace">Film</span><span style="font-size:16px;color:${nameColor}">${film.title}</span><span style="font-size:8px;color:#aaa;font-family:'DM Mono',monospace">${film.year}</span><span class="loc-gallery-count" style="font-size:8px;color:${accent};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('E')">×</button></div><div class="loc-gallery-scroll" id="locGalleryScroll-E"><div class="loc-gallery-item loc-gallery-skeleton"></div></div>`;
+  bar.innerHTML = `<div class="loc-gallery-head"><span style="font-size:9px;color:${accent};letter-spacing:2px;text-transform:uppercase;font-family:'DM Mono',monospace">Film</span><span style="font-size:18px;color:${nameColor}">${film.title}</span><span style="font-size:10px;color:#aaa;font-family:'DM Mono',monospace">${film.year}</span><span class="loc-gallery-count" style="font-size:10px;color:${accent};font-family:'DM Mono',monospace;margin-left:4px">…</span><button class="loc-gallery-close" onclick="closeGalleryBar('E')">×</button></div><div class="loc-gallery-scroll" id="locGalleryScroll-E"><div class="loc-gallery-item loc-gallery-skeleton"></div></div>`;
   bar.style.display = 'flex';
   bar.style.flexDirection = 'column';
   _renderGalleryEntries(_sceneEntries(film, null, true), 'E');
