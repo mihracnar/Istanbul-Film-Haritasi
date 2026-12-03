@@ -344,8 +344,6 @@
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.sel) saveEntity(); }
       else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.sel) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
-      else if (e.key === 'Escape' && S.sel && $('#side') && !$('#modal-root').firstChild && !openPop
-        && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { guard().then(ok => { if (ok) closeSide(); }); }
       else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         const s = $('#list-search'); if (s) { e.preventDefault(); s.focus(); }
       }
@@ -693,7 +691,7 @@
     const L = S.list[ent];
     const search = h('input', { id: 'list-search', type: 'search', placeholder: ENT_LABEL[ent].search, value: L.q,
       oninput: e => { L.q = e.target.value; L.limit = CFG.PAGE_SIZE; renderList(ent); } });
-    $('#main').replaceChildren(h('div', { class: 'split', id: 'split' },
+    $('#main').replaceChildren(h('div', { class: 'split has-side', id: 'split' },
       h('div', { class: 'tview' },
         h('div', { class: 'tview-head' },
           h('h2', null, ENT_LABEL[ent].title),
@@ -703,7 +701,8 @@
         h('div', { class: 'tview-filters' }, statusChips(ent, () => renderList(ent)), facetBar(ent, () => renderList(ent))),
         h('div', { class: 'tbl-wrap', id: 'tbl-wrap' },
           h('table', { class: 'dt' }, h('thead', { id: 'tbl-head' }), h('tbody', { id: 'tbl-body', dataset: { ent } })))),
-      h('aside', { class: 'side', id: 'side', hidden: true, 'aria-label': 'Kayıt düzenleme' })));
+      h('aside', { class: 'side', id: 'side', 'aria-label': 'Kayıt düzenleme' })));
+    renderSideEmpty(ent);
     renderHead(ent);
     renderList(ent);
     if (L.scrollKey) {
@@ -748,6 +747,7 @@
   }
 
   function markListSelection() {
+    const sp = $('#split'); if (sp) sp.classList.toggle('has-sel', !!S.sel); // dar ekranda paneli açar
     const body = $('#tbl-body'); if (!body) return;
     const sel = S.sel && S.sel.mode === 'edit' && S.sel.ent === body.dataset.ent ? keyOf(T(entTable(S.sel.ent)), S.sel.rowObj) : null;
     $$('tr[data-key]', body).forEach(tr => tr.setAttribute('aria-selected', String(tr.dataset.key === sel)));
@@ -755,13 +755,20 @@
     if (tr) tr.scrollIntoView({ block: 'nearest' });
   }
 
-  /** Sağ paneli kapat (oluşturma iptali, silme sonrası, ×) */
+  /** Sağ panel hep açık; seçili kayıt yokken yönlendirme gösterir */
+  function renderSideEmpty(ent) {
+    const side = $('#side'); if (!side) return;
+    side.replaceChildren(h('div', { class: 'side-empty' },
+      h('p', null, ent === 'film' ? 'Düzenlemek için tablodan bir film seçin.' : 'Düzenlemek için tablodan bir mekan seçin.'),
+      h('button', { class: 'btn primary', onclick: async () => { if (await guard()) startCreate(ent); } }, ENT_LABEL[ent].newLabel)));
+  }
+
+  /** Seçimi bırak (oluşturma iptali, silme sonrası): panel açık kalır, boş hâline döner */
   function closeSide() {
     destroyMaps();
+    const ent = S.sel ? S.sel.ent : S.view;
     S.sel = null; S.conflict = null;
-    const side = $('#side');
-    if (side) { side.hidden = true; side.replaceChildren(); }
-    const sp = $('#split'); if (sp) sp.classList.remove('has-side');
+    renderSideEmpty(ent);
     markListSelection();
     setHash();
   }
@@ -775,16 +782,14 @@
     closeFacet();
     if (!$('#tbl-body') || $('#tbl-body').dataset.ent !== ent) renderTable(ent);
     const side = $('#side');
-    if (side.hidden || !$('#detail', side)) {
+    if (!$('#detail', side)) {
       side.replaceChildren(
         h('div', { class: 'side-head' },
-          h('button', { class: 'btn ghost', id: 'btn-prev', title: 'Önceki kayıt (Alt+←)', onclick: () => step(-1) }, '‹'),
+          h('button', { class: 'btn ghost side-back', onclick: async () => { if (await guard()) closeSide(); } }, '← Liste'),
+          h('button', { class: 'btn ghost', id: 'btn-prev', title: 'Önceki kayıt (Alt+←)', 'aria-label': 'Önceki kayıt', onclick: () => step(-1) }, '‹'),
           h('span', { class: 'muted', id: 'crumb-pos' }),
-          h('button', { class: 'btn ghost', id: 'btn-next', title: 'Sonraki kayıt (Alt+→)', onclick: () => step(1) }, '›'),
-          h('button', { class: 'btn ghost side-x', title: 'Kapat (Esc)', 'aria-label': 'Paneli kapat', onclick: async () => { if (await guard()) closeSide(); } }, '×')),
+          h('button', { class: 'btn ghost', id: 'btn-next', title: 'Sonraki kayıt (Alt+→)', 'aria-label': 'Sonraki kayıt', onclick: () => step(1) }, '›')),
         h('section', { class: 'detail', id: 'detail', dataset: { ent } }));
-      side.hidden = false;
-      $('#split').classList.add('has-side');
     }
   }
 
@@ -1435,7 +1440,8 @@
     const st = collapse(g[G.status]);
     const issues = gorselIssues(g);
     const card = h('figure', { class: 'gcard' + (st === 'x' ? ' hidden-img' : '') + (st === '1' ? ' prio' : ''), dataset: { key: keyOf(T(G.sheet), g) } });
-    const img = h('img', { src: thumbUrl(g[G.url], 480), alt: '', loading: 'lazy', onerror: () => { img.replaceWith(h('div', { class: 'noimg' }, 'Önizleme yok')); } });
+    const img = h('img', { src: thumbUrl(g[G.url], 480), alt: '', loading: 'lazy', title: 'Büyüt', onclick: () => openViewer(card),
+      onerror: () => { img.replaceWith(h('div', { class: 'noimg' }, 'Önizleme yok')); } });
     const seg = h('div', { class: 'seg small', role: 'radiogroup', 'aria-label': 'Durum' }, CFG.STATUS.map(s => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(st === s.v), title: s.label,
       onclick: () => { if (st !== s.v) updateImage(g, { [G.status]: s.v }, ctx); },
@@ -1460,9 +1466,65 @@
         seg, posterToggle,
         h('div', { class: 'g-acts' },
           h('button', { type: 'button', class: 'linkbtn', onclick: () => editImage(g, ctx) }, 'Düzenle'),
-          collapse(g[G.url]) && !String(g[G.url]).startsWith('data:') ? h('a', { class: 'linkbtn', href: g[G.url], target: '_blank', rel: 'noopener' }, 'Aç ↗') : null,
+          collapse(g[G.url]) ? h('button', { type: 'button', class: 'linkbtn', onclick: () => openViewer(card) }, 'Aç') : null,
           h('button', { type: 'button', class: 'linkbtn danger', onclick: () => deleteImage(g, ctx) }, 'Sil'))));
     return card;
+  }
+
+  /**
+   * Görsel gösterici: haritadaki gibi aynı sayfada tam ekran katman. Kartın bulunduğu galerideki
+   * görseller arasında ‹ › / ← → ile gezilir, Esc ya da boşluğa tıklama kapatır.
+   */
+  function openViewer(card) {
+    const t = T(G.sheet);
+    const gal = card.closest('.gallery') || card.parentNode;
+    const cards = $$('.gcard[data-key]', gal);
+    const items = cards.map(c => t.byKey.get(c.dataset.key)).filter(Boolean);
+    let i = Math.max(0, items.indexOf(t.byKey.get(card.dataset.key)));
+    if (!items.length) return;
+    const img = h('img', { alt: '' });
+    const film = h('div', { class: 'vw-film' });
+    const cap = h('div', { class: 'vw-cap' });
+    const orig = h('a', { class: 'vw-orig', target: '_blank', rel: 'noopener' }, 'Özgün dosya ↗');
+    const prev = h('button', { type: 'button', class: 'vw-nav vw-prev', 'aria-label': 'Önceki görsel', onclick: e => { e.stopPropagation(); nav(-1); } }, '‹');
+    const next = h('button', { type: 'button', class: 'vw-nav vw-next', 'aria-label': 'Sonraki görsel', onclick: e => { e.stopPropagation(); nav(1); } }, '›');
+    const full = h('button', { type: 'button', class: 'vw-btn vw-full', title: 'Tam ekran (F)', 'aria-label': 'Tam ekran', onclick: e => { e.stopPropagation(); toggleFull(); } }, '⛶');
+    const close = h('button', { type: 'button', class: 'vw-btn vw-close', title: 'Kapat (Esc)', 'aria-label': 'Kapat', onclick: () => done() }, '×');
+    const box = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Görsel gösterici',
+      onclick: e => { if (e.target === box || e.target === stage) done(); } });
+    const stage = h('div', { class: 'vw-stage' }, img);
+    box.append(close, full, prev, stage, next, h('div', { class: 'vw-info' }, film, cap, orig));
+    function show() {
+      const g = items[i];
+      const st = (CFG.STATUS.find(s => s.v === collapse(g[G.status])) || {}).label || '';
+      img.src = String(g[G.url] || '').startsWith('data:') ? g[G.url] : thumbUrl(g[G.url], 2400);
+      film.textContent = collapse(g[G.film]) || '(film yok)';
+      cap.textContent = [isPoster(g) ? 'Afiş' : collapse(g[G.place]) || 'mekan belirtilmedi', st, `${i + 1} / ${items.length}`].filter(Boolean).join('  ·  ');
+      const u = String(g[G.url] || '');
+      orig.hidden = !u || u.startsWith('data:');
+      if (!orig.hidden) orig.href = u;
+      prev.hidden = next.hidden = items.length < 2;
+    }
+    function nav(d) { i = (i + d + items.length) % items.length; show(); }
+    function toggleFull() {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+    }
+    function onKey(e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); nav(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); nav(-1); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!document.fullscreenElement) done(); }
+      else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFull(); }
+    }
+    function done() {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      document.removeEventListener('keydown', onKey, true);
+      box.remove();
+    }
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(box);
+    show();
+    close.focus();
   }
 
   async function updateImage(g, changes, ctx) {
