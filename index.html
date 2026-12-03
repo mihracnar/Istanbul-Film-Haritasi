@@ -48,10 +48,13 @@
 
 <div id="cE" class="concept on">
   <div class="top">
-    <img id="eLogoImg" src="assets/images/logo.png" alt="İBB Sinema Ofisi" style="height:43px;width:auto;display:block;flex-shrink:0;margin-right:4px">
-    <div class="sw-d"></div>
-    <div class="sw-s">Sinemada İstanbul</div>
-    <div class="e-counts" id="eCountsEl">— film<br>— mekan</div>
+    <div class="e-brand">
+      <div class="sw-d"></div>
+      <div class="e-brand-txt">
+        <div class="sw-s">Sinemada İstanbul</div>
+        <div class="e-counts" id="eCountsEl">— FİLM · — MEKAN</div>
+      </div>
+    </div>
     <div id="katki-info-grup">
       <button class="e-info-btn" onclick="window.katkiModalAc()" title="Katkıda Bulun">+</button>
       <button class="e-info-btn" onclick="eInfoOpen()" title="Hakkında">i</button>
@@ -59,6 +62,9 @@
     <div class="e-theme-toggle">
       <button id="eBtnSade" class="active" onclick="eSetTheme('sade')">☀</button>
       <button id="eBtnRenkli" onclick="eSetTheme('renkli')">☾</button>
+    </div>
+    <div class="e-org-logo">
+      <img id="eLogoImg" src="assets/images/logo.png" alt="İstanbul Büyükşehir Belediyesi · İstanbul Sinema Ofisi">
     </div>
   </div>
 

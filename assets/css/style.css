@@ -268,8 +268,13 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
   flex-shrink:0;
   overflow:visible;position:relative;z-index:800;
 }
-#cE .sw-d{width:8px;height:8px;background:#f03010;border-radius:50%;flex-shrink:0}
-#cE .sw-s{font-size:20px;font-weight:400;line-height:1;color:#222;letter-spacing:.4px;white-space:nowrap;flex-shrink:0;padding-top:2px}
+/* Marka: ● Sinemada İstanbul / sayılar altta; kurum logosu en sağda */
+#cE .e-brand{display:flex;align-items:center;gap:12px;flex-shrink:0;min-width:0}
+#cE .e-brand-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+#cE .sw-d{width:10px;height:10px;background:#f03010;border-radius:50%;flex-shrink:0}
+#cE .sw-s{font-size:28px;font-weight:500;line-height:.85;color:#111;letter-spacing:.4px;white-space:nowrap;padding-top:3px}
+#cE .e-org-logo{display:flex;align-items:center;align-self:stretch;padding-left:18px;border-left:1px solid #e0e0e0;flex-shrink:0}
+#eLogoImg{height:40px;width:auto;display:block}
 
 /* ── Body ── */
 #cE .body{flex:1;display:flex;overflow:hidden;min-height:0}
@@ -340,7 +345,7 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 #cE .e-dir-badge-x:hover{opacity:1}
 
 /* ── Counts ── */
-.e-counts{font-size:13px;color:#bbb;font-family:'DM Mono',monospace;white-space:nowrap;flex-shrink:0;padding:0 14px;border-left:1px solid #e8e8e8;line-height:1.6;text-align:right}
+.e-counts{font-size:9px;color:#666;font-family:'DM Mono',monospace;font-weight:700;letter-spacing:2px;white-space:nowrap;line-height:1}
 
 /* ── Theme toggle ── */
 .e-theme-toggle{display:flex;align-items:center;gap:0;border:1.5px solid #e0e0e0;border-radius:3px;overflow:hidden;flex-shrink:0}
@@ -561,7 +566,8 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 #cE.renkli .top{background:#1c1c1c;border-bottom:2px solid #f03010}
 #cE.renkli .sw-s{color:#eee}
 #cE.renkli .sw-d{background:#f03010}
-#cE.renkli .e-counts{color:#888;border-left-color:#222}
+#cE.renkli .e-counts{color:#888}
+#cE.renkli .e-org-logo{border-left-color:#333}
 #cE.renkli .e-theme-toggle{border-color:#3a3a45}
 #cE.renkli .e-theme-toggle button{color:#888}
 #cE.renkli .e-theme-toggle button.active{background:#d53000;color:#fff}
@@ -654,7 +660,8 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 
   /* ── Top bar ── */
   #cE .top{height:52px;padding:0 14px;gap:10px}
-  #cE .sw-s,#cE .sw-d,#cE .e-counts{display:none}
+  #cE .e-brand{display:none}
+  #cE .e-org-logo{order:-1;padding-left:0;border-left:none;align-self:center}
   #cE .e-theme-toggle{margin-left:auto}
   #eLogoImg{height:32px!important}
 
@@ -1014,10 +1021,11 @@ hr.mp-divider{border:none;border-top:1px solid;margin:0}
 @media (min-width: 900px) and (min-height: 1600px) {
 
   #cE .top { height: 110px; padding: 0 20px; gap: 14px; overflow: hidden; }
-  #eLogoImg { height: 64px !important; flex-shrink: 0; }
-  #cE .sw-s { font-size: 28px; letter-spacing: .4px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #cE .sw-d { width: 10px; height: 10px; flex-shrink: 0; }
-  #cE .e-counts { font-size: 14px; line-height: 1.5; flex-shrink: 0; padding: 0 8px; }
+  #eLogoImg { height: 56px !important; flex-shrink: 0; }
+  #cE .e-brand { flex-shrink: 1; }
+  #cE .sw-s { font-size: 40px; letter-spacing: .4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cE .sw-d { width: 14px; height: 14px; flex-shrink: 0; }
+  #cE .e-counts { font-size: 13px; letter-spacing: 3px; }
 
   #katki-info-grup .e-info-btn,
   #cE .e-info-btn { width: 42px; height: 42px; font-size: 20px; flex-shrink: 0; }

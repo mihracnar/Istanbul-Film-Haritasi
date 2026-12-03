@@ -96,8 +96,9 @@ function eOpenDecadesForFilms(filmIds){
 }
 
 function eUpdateCounts(){
-  document.getElementById('eCountsEl').innerHTML =
-    `${FILMS.length} film<br>${LOCS.length} mekan`;
+  const n = (x) => x.toLocaleString('tr-TR');
+  document.getElementById('eCountsEl').textContent =
+    `${n(FILMS.length)} FİLM · ${n(LOCS.length)} MEKAN`;
 }
 
 function eApplyFilters(){
