@@ -34,7 +34,7 @@ Sunucusuz deneme: `/panel/?demo` (sahte veri, hiçbir şey yazılmaz).
 - **Filmler / Mekanlar tabloları:** Sütun başlığına tıklayarak sıralama; arama; durum süzgeçleri
   (haritada yok, sorunlu, görselsiz…) ve çoklu seçimli süzgeçler — Filmler: yapım, tür, yönetmen, dönem,
   çekim yeri; Mekanlar: kategori, ilçe. Aynı süzgeçte seçilenler "veya", farklı süzgeçler "ve" ile birleşir;
-  menüdeki sayılar diğer süzgeçler uygulanmış hâli gösterir. Düzenleme paneli sağda hep açıktır (ekranın ~%40'ı);
+  menüdeki sayılar diğer süzgeçler uygulanmış hâli gösterir. Düzenleme paneli sağda hep açıktır (ekranın ~%30'u);
   satıra tıklayınca kayıt orada açılır, "‹ ›" (Alt+← / Alt+→) süzülmüş listede gezer. Dar ekranda panel yalnız seçimde açılır.
 - **Görsel gösterici:** Karttaki "Aç" ya da görsele tıklama, görseli aynı sayfada tam ekran katmanda açar
   (haritadaki gibi); ← → aynı galeride gezer, F gerçek tam ekran, Esc kapatır. Özgün dosya bağlantısı altta durur.

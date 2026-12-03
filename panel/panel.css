@@ -339,7 +339,7 @@ table.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size:
 
 /* ------------------------------------------------ tablo + sağ düzenleme paneli (¾ + ¼) */
 .split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-.split.has-side { grid-template-columns: minmax(0, 3fr) minmax(460px, 2fr); } /* panel ≈ %40 */
+.split.has-side { grid-template-columns: minmax(0, 7fr) minmax(400px, 3fr); } /* panel ≈ %30 */
 .split .tview { min-width: 0; padding-right: 16px; }
 .split.has-side .tview { padding-right: 12px; }
 .dt tbody tr[aria-selected=true] td { background: var(--ink); color: #fff; }
